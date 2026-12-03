@@ -36,7 +36,9 @@ def lock_versions(node_dir: Path | None) -> dict:
     data = json.loads(lock.read_text(encoding="utf-8"))
     pk = data.get("packages", {})
     return {k.replace("node_modules/", ""): v.get("version") for k, v in pk.items()
-            if k.startswith("node_modules/") and ("remotion" in k or k.endswith("/react") or k.endswith("/three") or k.endswith("/zod"))}
+            if k.startswith("node_modules/") and ("remotion" in k or k.endswith("/react") or k.endswith("/three") or k.endswith("/zod")
+                                                  # 2.10.23: yazı tipi paketi güncellenirse harf çizimi değişebilir; eski sahne yeniden kullanılmaz
+                                                  or k.startswith("node_modules/@fontsource/"))}
 
 
 def scene_key(plan: dict, index: int, *, source_hashes: dict[str, str], style_sha: str | None, quality: str, scale: float,

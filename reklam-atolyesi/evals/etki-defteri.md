@@ -190,6 +190,21 @@ satırları. *Güven:* orta (birim testi; saha verisi yok).
 **Ders:** *Ne zaman:* bir denetim dış bir aracın çıktısını okuyorsa. *Ne yap:* araç başarısız olursa ya da beklenen satır gelmezse
 sonucu "temiz" değil "ölçülemedi" say. *Dayanak:* bu sürümün siyah kare/donma ve sarsıntı satırları. *Güven:* orta.
 
+## 2.10.23 (2026-12-03): yazı tipi ve sahne önbelleği
+
+**Değişiklikler**
+
+| Bileşen | Tür | Etkilenen vaka / hücre | Gerekçe | Gözlenen fark | Harcama farkı | Karar |
+|---|---|---|---|---|---|---|
+| `scripts/compose/scene_cache.py` (`lock_versions`) | işleyiş (önbellek) | marka yazı tipi kullanan kampanyalar × yeniden render | 2.10.22 sonrası doğrulama: yazı tipi paketinin sürümü anahtarda yoktu; paket güncellenince eski sahne kullanılabiliyordu | Sürüm farkı anahtarı değiştiriyor; aynı sürüm aynı anahtar | yok (bir kez yeniden çizim süresi) | yardım etti (test) |
+| `musteri-paketi/guncelle.ps1` | işleyiş (güncelleme) | marka yazı tipi kurulmuş müşteri × şablon paket değişimi | Aynı doğrulamada görüldü: `npm ci` şablon listesinde olmayan `@fontsource/<ad>` paketlerini siliyordu | Paketler okunup aynı sürümle yeniden kuruluyor (Windows sahte akış testi) | yok | yardım etti (test) |
+
+**Sahada:** henüz yok.
+
+**Ders:** *Ne zaman:* bir önbellek anahtarı "neyin çizimi değiştirdiği" listesine dayanıyorsa. *Ne yap:* çizime giren her dış paketi
+listede ara; yalnızca çekirdek kütüphaneler yetmez. *Dayanak:* yazı tipi paketi hem anahtarda yoktu hem güncellemede siliniyordu.
+*Güven:* orta.
+
 ## 2.10.22 (2026-12-03): kurgu, izin geri çekme, yardımcı betikler ve kurulum
 
 **Değişiklikler**

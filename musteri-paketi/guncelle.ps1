@@ -165,9 +165,25 @@ try {
         if (-not (Get-Command npm.cmd -ErrorAction SilentlyContinue)) { throw 'Güncelleme için gereken bir program (npm) bulunamadı. kur.cmd dosyasını bir kez daha çalıştırın.' }
         Write-Host 'Video hazırlama parçaları indiriliyor...'
         New-Item -ItemType Directory -Force -Path $nd | Out-Null
+        # 2.10.23: markanın sonradan kurulan yazı tipleri (@fontsource/<ad>) şablon paket listesinde yoktur; npm ci onları silerdi
+        # ve eski kampanyaların videosu yazı tipini bulamazdı. Kopyadan önce okunur, npm ci'den sonra aynı sürümle yeniden kurulur.
+        $fontlar = @()
+        $eskiPaket = Join-Path $nd 'package.json'
+        if (Test-Path -LiteralPath $eskiPaket) {
+            $eski = (Get-Content -LiteralPath $eskiPaket -Raw | ConvertFrom-Json).dependencies
+            $sablon = (Get-Content -LiteralPath (Join-Path $tpl 'package.json') -Raw | ConvertFrom-Json).dependencies
+            if ($eski) {
+                foreach ($p in $eski.PSObject.Properties) {
+                    if ($p.Name -like '@fontsource/*' -and -not ($sablon -and $sablon.PSObject.Properties[$p.Name])) { $fontlar += "$($p.Name)@$($p.Value)" }
+                }
+            }
+        }
         Copy-Item -LiteralPath (Join-Path $tpl 'package.json'), (Join-Path $tpl 'package-lock.json') -Destination $nd -Force
         Push-Location $nd
-        try { Invoke-Adim 'npm.cmd' @('ci', '--no-audit', '--no-fund') } finally { Pop-Location }
+        try {
+            Invoke-Adim 'npm.cmd' @('ci', '--no-audit', '--no-fund')
+            if ($fontlar.Count -gt 0) { Invoke-Adim 'npm.cmd' (@('install', '--no-audit', '--no-fund') + $fontlar) }
+        } finally { Pop-Location }
         [IO.File]::WriteAllText($nodeStamp, $nodeHash)
     } else { Write-Host 'Video hazırlama parçaları zaten güncel.' }
     Invoke-Adim $py @($helper, 'finish', '--data-dir', $dd, '--plugin-root', $root, '--from-version', $oldVersion)
