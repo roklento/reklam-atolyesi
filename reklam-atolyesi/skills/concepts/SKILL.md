@@ -143,4 +143,4 @@ neye dayanarak söylüyoruz: …. Kafasında değiştirmek istediğimiz düşün
 geldiği: …. İlk deneyeceğimiz açılış (videonun ilk 3 saniyesi): h1; yedek açılış: h2.> Bunları seçme nedenimiz: …. Şimdilik
 bıraktığımız fikirler: …. Bu turda sınamak istediğimiz tahminler: …. Seste istediklerimiz: …. Henüz cevaplanmamış sorular: ….
 Çekim: <yeni çekim yapacağız | elimizdeki videoları kullanacağız>. Bu özeti onaylıyor musun, değiştirmek istediğin bir yer var mı?" → açık onayda
-`gate_approve(..., cycle_id, checkpoint=…)`. Reddedilen/ertelenen fikirler sonraki tur için saklanır.
+`gate_approve(session_id, profile_id, stage_run_id, output_version, cycle_id=…, checkpoint=…)`. Reddedilen/ertelenen fikirler sonraki tur için saklanır.

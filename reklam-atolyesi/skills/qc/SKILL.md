@@ -83,4 +83,7 @@ QC raporu ve düzeltme listesi, `creatives.qc_status`, teknik rapor JSON'ları, 
 ## Kapı mesajı
 "Son kontrolü yaptım. Deneyeceğimiz N reklamdan K tanesi hazır, L tanesinde düzeltme gerekiyor (… ). Yasal açıdan dikkat etmemiz
 gerekenler: …. Benim kontrol edemediğim, senin bakman gereken noktalar: …. Bu noktalara baktıysan, hazır olan reklamlarla yayın
-paketine geçelim mi?" → açık onayda `gate_approve(...)`.
+paketine geçelim mi? Düzeltilemeyen reklamı (…) bu tur için yedeğe alırım." → açık onayda önce düzeltilemeyen her reklam için
+`creative_to_reserve(session_id, profile_id, campaign_id, cycle_id, creative_key, reason)`, sonra
+`gate_approve(session_id, profile_id, stage_run_id, output_version, cycle_id=…)` (aynı "evet" ikisini de onaylar; 2.10.21). Hiç hazır
+reklam kalmıyorsa yedeğe alma yapılmaz: düzeltme ya da yeniden planlama konuşulur.

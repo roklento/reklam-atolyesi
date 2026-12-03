@@ -1,4 +1,4 @@
-# Reklam Atölyesi (reklam-atolyesi) · 2.10.20
+# Reklam Atölyesi (reklam-atolyesi) · 2.10.21
 
 Meta video reklamlarını **rakip analiziyle stratejiden yayın paketine** kadar üreten, yayındaki reklamları matematikle okuyup koçluk
 yapan ve her turda öğrenen bir Claude Code plugin'i. Marka, reklam hesabı ve ürünler **profil verisidir**; plugin kodu markadan bağımsızdır.
@@ -97,6 +97,21 @@ Kaynak: https://code.claude.com/docs/en/hooks#posttoolusefailure
 Python/Claude başlayamıyorsa hook çalışamaz; kullanıcı ekrandaki hatayı iletir. Arka plan log izleyicisi yoktur.
 
 ## Sürüm notları
+**2.10.21** — talimat ile sunucu uyumu (2.10.18 dış denetimi Y-01, O-01, O-05)
+- Migration yok, yeni bağımlılık yok. Müşteri paketi değişmedi (ZIP yeniden gönderilmez). Yeni MCP aracı: `creative_to_reserve` (153 araç).
+- **Talimattaki biçimler sunucuyu çökertmez (Y-01):** düz sağlayıcı listesi (`providers: ["elevenlabs"]`) `brand_upsert`'te sağlayıcı
+  sözlüğüne çevrilir, eski kayıt da okunur (`s_legal.normalize_permissions`); kanıtlanabilir iddiada `claim` anahtarı tanınır;
+  `features` içindeki `taxonomy_version` ve `competitive_role` yok sayılır (sunucu kendisi yazar); hook tablosu S03'e dönülünce yeniden
+  üretilir, önceki tablo `c<tur>-hooks-v<n>.csv` adıyla kenara alınır; kamerada konuşan kişi `measure.py` alan adlarıyla
+  (`speech_detected`, `person_on_camera`, `people[].speaking`) tanınır. `analyze`, `compose`, `variants`, `brand-onboarding`,
+  `product-onboarding` metinleri sunucuyla eşlendi; 11 skill'deki `gate_approve` örneğine `session_id` yazıldı.
+- **CI sözleşme testi:** skill, ajan ve komut metinlerindeki her örnek araç çağrısı sunucunun gerçek parametreleriyle karşılaştırılır;
+  onayı kullanıcının mesajından alan araçlarda `session_id` aranır.
+- **Taslak denetimi (O-01):** tur belge başına sayılır; Meta metin taraması yüklenemezse uyarı gerçekten eklenir.
+- **Son kontrolde kalan reklam (O-05):** `creative_to_reserve` düzeltilemeyen test reklamını bütün formatlarıyla yedeğe alır; S13 kapısıyla
+  aynı "evet" ikisini de onaylar. Yayından sonra ya da hiç test reklamı kalmayacaksa yapılmaz. `qc-reviewer` düzeltme listesi biçimi iş
+  akışıyla aynı (metin listesi); iş akışları Python'u tam yoluyla çağırır.
+- `tests/test_v21021_talimat_sunucu.py`.
 **2.10.20** — veri içe aktarma ve markalar arası sınır (2.10.18 dış denetimi K-01, K-02, K-03, Y-04, K-06, Y-06, Y-08, D-01)
 - Migration yok, yeni bağımlılık yok. Müşteri paketi değişmedi (ZIP yeniden gönderilmez).
 - **İngilizce Meta dökümü (K-01):** sütun adındaki para birimi yalnızca büyük harfli üç harflik koddur; "CTR (all)" artık "ALL para

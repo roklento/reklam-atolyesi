@@ -635,7 +635,8 @@ class StageMixin:
         if blockers:
             raise AdMemoryError("kapı geçilemez: " + "; ".join(blockers))
         # 2.10.19: koçluk ve öğrenme kapısında kararlar kapı mesajında birlikte gösterilir; aynı "evet" maddeleri ve kuralları da onaylar
-        group = (f"coach:{run['cycle_id']}" if run["stage"] == "S16" else f"learn:{int(profile_id)}" if run["stage"] == "S17" else None)
+        group = (f"coach:{run['cycle_id']}" if run["stage"] == "S16" else f"learn:{int(profile_id)}" if run["stage"] == "S17"
+                 else f"qc:{run['cycle_id']}" if run["stage"] == "S13" else None)  # 2.10.21: S13 kapısı ve yedeğe alma aynı "evet"
         approval_text = self._user_approval(session_id, approval_text, run["finished_at"], profile_id=profile_id, group=group)
 
         c = self.q1("SELECT * FROM campaigns WHERE id=?", (run["campaign_id"],)) if run["campaign_id"] else None

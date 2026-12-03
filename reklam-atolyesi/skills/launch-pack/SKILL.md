@@ -137,4 +137,4 @@ talimatlar pakette. Kampanyanın toplam bütçesi … TL, bunun … TL'si kaldı
 Meta'da ayarlayacağın harcama sınırı ve bitiş tarihi: …. Yapay zekâyla hazırlandığını belirtmemiz gereken reklamlar: …. Meta'nın
 reklamlarda kendiliğinden yaptığı değişiklikler: <bu deneme turunda kapalı kalacak olanlar | ilk turda senin seçimin>. Planlanan
 yayın tarihi: …. Paketi onaylıyor musun?"
-→ `gate_approve(...)`. Yayının kendisi ayrıca `launch_confirm` ile kaydedilir.
+→ `gate_approve(session_id, profile_id, stage_run_id, output_version, cycle_id=…)`. Yayının kendisi ayrıca `launch_confirm` ile kaydedilir.

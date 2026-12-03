@@ -34,7 +34,7 @@ Yok.
    Yapı: `{stage, done_steps, decisions:[{id, özet, gerekçe}], open_questions, next_step, refs:{dosya/kayıt kimlikleri}}`,
    ≤ ~400 token, öncekinin üzerine yazılır. Görüşmenin tamamı nota sığdırılmaz; not kalıcı karar kimliklerine ve sıradaki soruya işaret eder.
    - Karar mutasyonları notu **aynı çağrıda** taşır: `concept_upsert(..., checkpoint=…)`, `hook_upsert(..., checkpoint=…)`,
-     `gate_approve(..., checkpoint=…)`, `decision_log(..., checkpoint=…)`.
+     `gate_approve(session_id, profile_id, stage_run_id, output_version, checkpoint=…)`, `decision_log(..., checkpoint=…)`.
    - Karar içermeyen ilerleme: `checkpoint_save(profile_id, stage, state, campaign_id, cycle_id, scope_key?)`.
    - Aşama bitince `stage_complete` notu kapatır ve özeti günlüğe tek kayıt geçirir (`checkpoint_close` yalnızca aşama dışı işler için).
    - Kullanıcıya "kaydedildi" ancak mutasyon + not birlikte commit edilince söylenir. Stop hook'u 3 karar turu notsuz geçince hatırlatır;
