@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import re
+import shlex
 import sys
 
 import plugin_mode as pm
@@ -22,6 +23,28 @@ import cost_guard as CG
 UPLOAD_START = "creative_create_asset_upload"
 SCRIPT = "izinli_yukleme.py"
 BYTE_TOOLS = {"Bash", "PowerShell", "Write", "Edit", "NotebookEdit"}
+
+
+_PY = re.compile(r"(?:python[\d.]*|pythonw|py)(?:\.exe)?", re.I)
+
+
+def is_script_call(cmd: str, tool: str = "Bash") -> bool:
+    """2.10.20: komut tek başına plugin'in yükleme betiğini çalıştırıyor mu. Önceden betiğin adı komutta herhangi bir yerde geçse
+    (ör. "curl … # izinli_yukleme.py") geçiyordu. Artık tek bir komut olmalı: zincir, boru, yönlendirme, alt komut, yorum ya da yeni
+    satır yok; ilk sözcük Python, ilk dosya argümanı scripts/ingest/izinli_yukleme.py."""
+    c = (cmd or "").strip()
+    if tool == "PowerShell":
+        c = re.sub(r"^&\s+", "", c)  # PowerShell çağrı işleci: & "C:\…\python.exe" "…\izinli_yukleme.py"
+    if not c or re.search(r"[;&|`<>#\n\r]|\$\(|\$\{", c):
+        return False
+    try:
+        argv = shlex.split(c.replace("\\", "/"))
+    except ValueError:
+        return False
+    if len(argv) < 2 or not _PY.fullmatch(argv[0].rsplit("/", 1)[-1]):
+        return False
+    script = next((a for a in argv[1:] if not a.startswith("-")), "")
+    return script == f"scripts/ingest/{SCRIPT}" or script.endswith(f"/scripts/ingest/{SCRIPT}")
 
 
 def find_ids(obj, depth: int = 0) -> dict:
@@ -89,7 +112,7 @@ def guard_bytes(data: dict, data_dir) -> tuple[str, str | None]:
     if not any(k in text for k in keys):
         return "pass", None
     cmd = str((data.get("tool_input") or {}).get("command") or "")
-    if tool in ("Bash", "PowerShell") and SCRIPT in cmd.replace("\\", "/"):
+    if tool in ("Bash", "PowerShell") and is_script_call(cmd, tool):
         return "pass", None
     return "deny", ("dosya baytları dış sağlayıcıya yalnızca plugin'in yükleme betiğiyle gönderilir; betik izin kaydındaki dosyayı kendisi "
                     "açar: <python> <plugin_root>/scripts/ingest/izinli_yukleme.py --data-dir <data_dir> --session <session_id> "

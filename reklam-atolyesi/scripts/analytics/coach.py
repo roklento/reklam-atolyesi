@@ -195,9 +195,11 @@ def stage_section(snap: dict, by_concept: dict) -> dict | None:
         imp, v3, thru, clicks = tot("impressions"), tot("video_3s"), tot("thruplay"), tot("link_clicks")
         lpv, vc, atc, ic, pur, spend = (tot(c) for c in ("landing_page_views", "view_content", "add_to_cart", "initiate_checkout",
                                                           "purchases", "spend"))
-        m = {"tofu": {"hook_rate": _ratio(v3 or 0, imp), "hold_rate": _ratio(thru or 0, v3) if v3 else None,
+        # 2.10.20: ölçülmeyen olay sıfır değildir (2.10.8): 3 saniyelik izlenme ya da tıklama hiç ölçülmediyse oran okunamadı sayılır
+        # (durağan görselde "açılışı izleme oranı %0" yazılmaz)
+        m = {"tofu": {"hook_rate": _ratio(v3, imp) if v3 is not None else None, "hold_rate": _ratio(thru or 0, v3) if v3 else None,
                       "spend_per_3s_view": round(spend / v3, 4) if (spend and v3) else None},
-             "mofu": {"ctr_link": _ratio(clicks or 0, imp), "landing_page_view_rate": prate("landing_page_views"),
+             "mofu": {"ctr_link": _ratio(clicks, imp) if clicks is not None else None, "landing_page_view_rate": prate("landing_page_views"),
                       "view_content_rate": prate("view_content")},
              "bofu": {"add_to_cart_rate": prate("add_to_cart"),
                       "checkout_rate": prate("initiate_checkout"),

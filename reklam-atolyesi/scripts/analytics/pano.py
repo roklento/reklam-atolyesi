@@ -89,7 +89,9 @@ def collect(data_dir: Path, profile_id: int, campaign_id: int | None = None) -> 
                                "kaynak": ", ".join(k for k in dict.fromkeys(kinds) if k), "yazi": str(text)[:80]})
         gens = _rows(con, """SELECT id, kind, model, status, estimate_credits, cost_credits, accepted FROM generations
                              WHERE campaign_id=? ORDER BY id DESC LIMIT 30""", (c["id"],))
-        spent = sum((g["cost_credits"] or 0) for g in gens if g["status"] == "completed")
+        # 2.10.20: harcanan kredi kampanyanın bütün üretimlerinden (listede yalnız son 30 üretim gösterilir)
+        spent = float((_rows(con, "SELECT COALESCE(SUM(cost_credits), 0) AS s FROM generations WHERE campaign_id=? AND status='completed'",
+                             (c["id"],)) or [{"s": 0}])[0]["s"] or 0)
         return {"profile": p, "campaign": {k: c.get(k) for k in ("id", "name", "stage", "cycle", "mode")},
                 "stage_name": ST.STAGE_NAMES.get(c["stage"], c["stage"]), "stages": stages, "scenes": scenes,
                 "plan_version": plan[0]["version"] if plan else None, "generations": gens, "spent_credits": round(spent, 2),

@@ -1,4 +1,4 @@
-# Müşteri paketi — 2.10.19
+# Müşteri paketi — 2.10.20
 
 `musteri-paketi/` müşteriye gönderilir: ilk kurulum `kur.cmd`, sonraki güncellemeler `guncelle.cmd`. Yarıda kalmış (doğrulaması
 tamamlanmamış) ilk kurulumda `kur.cmd` kayıtlı veri klasörüyle kaldığı yerden sürer (2.0.0).
@@ -17,10 +17,14 @@ Loglar otomatik gönderilmez; otomatik geri alma yapılmaz. Yedekler `backups`, 
 
 ## Yayın
 
-Dağıtım hedefi: `roklento/reklam-atolyesi` deposunun `main` dalı, sürüm **2.10.19**.
+Dağıtım hedefi: `roklento/reklam-atolyesi` deposunun `main` dalı, sürüm **2.10.20**.
 Müşteri güncelleyicisi bu depoda yayımlanan sürümü alır.
 Güncelleyici, yeni hata bildirimi kodu bulunmayan eski sürüme gelirse başarı demek yerine açıklayıcı hata verir.
 Sonraki yayınlarda plugin sürümünü artırın ve manifesti güncel tutun.
+2.10.20 migration içermez, yeni bağımlılık yok. Müşteri paketi değişmedi (ZIP yeniden gönderilmez). Müşterinin gördüğü
+değişiklik: İngilizce Ads Manager'dan alınmış dosyalar okunur; Excel'de kaydedilmiş Türkçe dosyalar bozulmaz. Tutarın binlik mi ondalık
+mı olduğu anlaşılamazsa tahmin yerine bir tutar sorulur. Bir markanın dosyası başka markanın kaydına girmez; yüz ya da ses içeren dosya
+dışarı gönderilmeden önce kişinin izni istenir. Görsel reklamda ölçülmeyen izlenme %0 diye yazılmaz.
 2.10.19 migration içermez, yeni bağımlılık yok. Müşteri paketi değişmedi (ZIP yeniden gönderilmez). Müşterinin gördüğü
 değişiklik: "evet, devam edelim" ya da "tamam, geçebiliriz" gibi günlük cevaplar onay sayılır. Yayın, kullanıcı reklamları gerçekten
 yayına aldığını söyledikten sonra kaydedilir; "henüz yayınlamadım" cevabı kaydı açmaz. Koçlukta kapıyla birlikte gösterilen kararlar

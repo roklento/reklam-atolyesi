@@ -190,6 +190,26 @@ satırları. *Güven:* orta (birim testi; saha verisi yok).
 **Ders:** *Ne zaman:* bir denetim dış bir aracın çıktısını okuyorsa. *Ne yap:* araç başarısız olursa ya da beklenen satır gelmezse
 sonucu "temiz" değil "ölçülemedi" say. *Dayanak:* bu sürümün siyah kare/donma ve sarsıntı satırları. *Güven:* orta.
 
+## 2.10.20 (2026-12-03): veri içe aktarma ve markalar arası sınır
+
+**Değişiklikler**
+
+| Bileşen | Tür | Etkilenen vaka / hücre | Gerekçe | Gözlenen fark | Harcama farkı | Karar |
+|---|---|---|---|---|---|---|
+| `admem/s_meta.py` (`_currency_in_header`, `metrics_import_csv`) | işleyiş (içe aktarma) | İngilizce arayüzlü kullanıcı × CSV yolu | 2.10.18 dış denetimi K-01: "CTR (all)" ALL para birimi okunup her İngilizce döküm reddediliyordu | Sentetik İngilizce döküm okunuyor; USD/TRY uyuşmazlığı yine ret | yok | yardım etti (test) |
+| `admem/util.py` (`decode_import`), `s_conn.py`, `s_meta.py`, `scripts/meta/meta_tools.py` | işleyiş | Excel'de kaydedilmiş Türkçe dosya × sipariş ve Meta dökümü | Aynı denetim K-02: işaretsiz dosya UTF-16 deneniyor, bayt sayısı çift cp1254 dosya bozuk okunuyordu; iki ayrı okuyucu vardı | Çift uzunlukta cp1254 dosya doğru okunuyor; BOM'lu UTF-16 değişmedi | yok | yardım etti (test) |
+| `admem/s_meta.py` (`detect_decimal`), `s_conn.py`, `skills/meta-history` | işleyiş (sayı biçimi) | yalnızca belirsiz tutar taşıyan dosyalar | Aynı denetim K-03: "0.045" ve "12.50 USD" 1000/100 kat büyüyordu; emin değilken tahmin ediliyordu | 11 biçim doğru; belirsiz dosyada satır yazılmadan soruluyor; virgüllü/noktalı virgüllü dosyada önceki sonuç aynı | yok | ölçülecek (sorulan ayırıcı sayısı) |
+| `admem/s_base.py` (`_assert_not_other_profile`), `s_conn`, `s_comp`, `s_creative`, `s_legal` | işleyiş (profil yalıtımı, 2.3) | ajans × birden çok marka | Aynı denetim Y-04: klasör denetimi yalnızca Meta dökümündeydi | Strateji belgesi, sipariş, kreatif, üretim çıktısı ve izin dosyası başka markadan reddediliyor | yok | yardım etti (test) |
+| `admem/s_legal.py` (`data_kinds`), `hooks/upload_guard.py` (`is_script_call`), `server.py`, `skills/materials` | işleyiş (kişisel veri, bölüm 10) | kişi görüntüsü ya da sesi kullanan ürünler | Aynı denetim K-06: data_kinds kullanılmıyordu; betik adı yorumda geçse yükleme koruması geçiyordu | Yüz/ses kişi izinsiz reddediliyor; 4 hileli komut reddediliyor, Windows ve Linux betik çağrısı geçiyor | yok | yardım etti (test) |
+| `admem/s_memory.py` (`_forget_sessions`, `_forget_resume`) | işleyiş (unutma, 8.8) | bozuk oturum dosyası olan kurulum | Aynı denetim Y-06: açılamayan oturum dosyası kalan yerlere yazılmıyordu | Bozuk dosya siliniyor; silinemezse kalan yer kaydediliyor ve yeniden çağrıda tamamlanıyor | yok | yardım etti (test) |
+| `scripts/analytics/coach.py` (`stage_section`), `report.py` | uzman bilgisi (ölçüm) | durağan görsel reklam × huni teşhisi | Aynı denetim Y-08: ölçülmeyen 3 sn izlenme %0 yazılıyordu (2.10.8 kuralı bu bölüme uygulanmamıştı) | Ölçülmeyen oran okunamadı listesinde; ölçülen sıfır sıfır | yok | yardım etti (test) |
+| `scripts/analytics/pano.py` | işleyiş (görünürlük) | 30'dan çok üretimli kampanya | Aynı denetim D-01: toplam son 30 üretimden hesaplanıyordu | 35 üretimde toplam doğru, liste 30 | yok | yardım etti (test) |
+
+**Sahada:** henüz yok.
+
+**Ders:** *Ne zaman:* bir yalıtım ya da biçim denetimi tek bir araca eklenmişse. *Ne yap:* aynı riski taşıyan bütün girişleri listeleyip
+denetimi ortak bir yardımcıya taşı. *Dayanak:* bu sürümün profil klasörü ve CSV okuyucu satırları. *Güven:* yüksek.
+
 ## 2.10.19 (2026-12-03): onay ve yayın kaydı
 
 **Değişiklikler**

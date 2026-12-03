@@ -1,4 +1,4 @@
-# Reklam Atölyesi (reklam-atolyesi) · 2.10.19
+# Reklam Atölyesi (reklam-atolyesi) · 2.10.20
 
 Meta video reklamlarını **rakip analiziyle stratejiden yayın paketine** kadar üreten, yayındaki reklamları matematikle okuyup koçluk
 yapan ve her turda öğrenen bir Claude Code plugin'i. Marka, reklam hesabı ve ürünler **profil verisidir**; plugin kodu markadan bağımsızdır.
@@ -97,6 +97,25 @@ Kaynak: https://code.claude.com/docs/en/hooks#posttoolusefailure
 Python/Claude başlayamıyorsa hook çalışamaz; kullanıcı ekrandaki hatayı iletir. Arka plan log izleyicisi yoktur.
 
 ## Sürüm notları
+**2.10.20** — veri içe aktarma ve markalar arası sınır (2.10.18 dış denetimi K-01, K-02, K-03, Y-04, K-06, Y-06, Y-08, D-01)
+- Migration yok, yeni bağımlılık yok. Müşteri paketi değişmedi (ZIP yeniden gönderilmez).
+- **İngilizce Meta dökümü (K-01):** sütun adındaki para birimi yalnızca büyük harfli üç harflik koddur; "CTR (all)" artık "ALL para
+  birimi" sanılıp dosyayı reddettirmez. Gerçek para birimi uyuşmazlığı ("Amount spent (USD)" / bağlam TRY) yine reddedilir.
+- **Tek CSV okuyucu (K-02):** `util.decode_import` sipariş dosyası, Meta dökümü ve `meta_tools.py csv-check` için ortak. UTF-16 yalnızca
+  bayt sırası işaretiyle seçilir; Excel'de Türkçe Windows kodlamasıyla kaydedilmiş dosya artık bozuk okunmaz.
+- **Ondalık ayırıcı (K-03):** tutarın yanındaki para birimi ayıklanır ("12.50 USD"), tam kısmı 0 olan değer ("0.045") ondalıktır. Elde
+  yalnızca "1.250" gibi değerler varsa sütun ayırıcısı yerel ayarı gösterir; çelişki ya da sekmeli dosyada tahmin edilmez, hiçbir satır
+  yazılmadan `csv_decimal` / `decimal` sorulur.
+- **Başka markanın klasörü (Y-04, K-06):** `_assert_not_other_profile` tek yardımcı; Meta dökümüne ek olarak sipariş dosyası, strateji
+  belgesi, kreatif, üretim çıktısı ve yükleme izni dosyası da başka markanın klasöründen alınmaz.
+- **Kişi izni (K-06):** `processing_permission_check` artık `data_kinds` okur; `face`, `voice`, `person` varsa gönderim kişisel veridir
+  ve kişi izni (`consent_ids`) zorunludur. Yükleme koruması betiğin adını komutta aramak yerine komutun tek başına
+  `<python> …/scripts/ingest/izinli_yukleme.py` olduğunu denetler (zincir, boru, yorum geçmez).
+- **Unutma (Y-06):** bozuk oturum dosyası unutulan metni taşıyorsa silinir; silinemezse kalan yerlere yazılır ve aynı silme yeniden
+  çağrılınca tamamlanır.
+- **Ölçülmeyen oran (Y-08):** 3 saniyelik izlenme ya da tıklama hiç ölçülmediyse huni bölümünde oran "okunamadı" sayılır, %0 yazılmaz.
+- **Pano (D-01):** harcanan kredi kampanyanın bütün üretimlerinden toplanır.
+- `skills/materials`, `skills/meta-history`; `tests/test_v21020_veri_sinir.py`.
 **2.10.19** — onay ve yayın kaydı (2.10.18 dış denetimi K-04, K-05, Y-05)
 - Migration yok, yeni bağımlılık yok. Müşteri paketi değişmedi (ZIP yeniden gönderilmez).
 - **Yayın kaydı kullanıcının kendi mesajından (K-04):** `launch_confirm` artık `session_id` ister ve teyidi `gate_approve` gibi

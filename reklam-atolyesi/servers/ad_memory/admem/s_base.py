@@ -125,6 +125,15 @@ class BaseStore:
         p = self._profile(profile_id, allow_archived=True)
         return self.data_dir / "profiles" / p["slug"]
 
+    def _assert_not_other_profile(self, profile_id: int, path: Path, what: str = "dosya") -> None:
+        """2.10.20 (profil yalıtımı, 2.3): başka bir markanın klasöründeki dosya bu markanın kaydına girmez (ajans: iki marka aynı
+        bilgisayarda). Bu markanın kendi klasörü ve profil klasörlerinin dışındaki genel klasörler (İndirilenler, Masaüstü) serbesttir.
+        Önceden yalnızca Meta dökümünde vardı; sipariş dosyası, strateji belgesi, kreatif, üretim çıktısı ve yükleme izni de kullanır."""
+        rp = Path(path).resolve()
+        if rp.is_relative_to((self.data_dir / "profiles").resolve()) and not rp.is_relative_to(self.profile_dir(profile_id).resolve()):
+            raise AdMemoryError(f"Bu {what} başka bir markanın klasöründe ({rp.parent}). Hiçbir şey kaydedilmedi. Doğru markayı seç ya da "
+                                "dosyayı bu markanın klasöründen veya İndirilenler gibi genel bir klasörden ver")
+
     # --- ayarlar ------------------------------------------------------------
     def settings_get(self, key: str | None = None) -> dict:
         if key:

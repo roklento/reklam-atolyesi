@@ -257,3 +257,23 @@ class AdMemoryError(Exception):
 
 class LockBusy(AdMemoryError):
     """Oturum kilidi süresinde alınamadı; geçici hata, hiçbir şey yazılmadı (2.10.9)."""
+
+
+MAX_IMPORT_BYTES = 50 * 1024 * 1024
+
+
+def decode_import(raw: bytes) -> tuple[str, str]:
+    """Dışa aktarılan CSV dosyasının metni ve kodlaması (2.10.20: sipariş ve Meta dökümü aynı okuyucuyu kullanır). UTF-16 yalnızca
+    bayt sırası işaretiyle (BOM) seçilir: Excel'in "Unicode metin" kaydı bu işareti taşır. İşaretsiz dosyada UTF-16 denenmez; aksi halde
+    Türkçe Windows kodlamasıyla (cp1254) kaydedilmiş, bayt sayısı çift olan bir dosya hatasız ama bozuk okunur."""
+    if len(raw) > MAX_IMPORT_BYTES:
+        raise AdMemoryError("dosya 50 MB'tan büyük: tarih aralığını daraltıp yeniden dışa aktarın")
+    if raw[:4] == b"PK\x03\x04":
+        raise AdMemoryError("dosya Excel (xlsx) görünüyor: platformdan CSV olarak dışa aktarın ya da Excel'de 'CSV UTF-8' olarak kaydedin")
+    encs = ("utf-16",) if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else ("utf-8-sig", "cp1254", "latin-1")
+    for e in encs:
+        try:
+            return raw.decode(e), e
+        except UnicodeDecodeError:
+            continue
+    return raw.decode("latin-1"), "latin-1"
