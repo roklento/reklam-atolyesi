@@ -542,14 +542,17 @@ def shoot_mark_done(profile_id: int, campaign_id: int, cycle_id: int, note: str 
 
 
 @mcp.tool()
-def launch_confirm(profile_id: int, campaign_id: int, cycle_id: int, s14_stage_run_id: int, output_version: int, ads: list[dict],
-                   launched_at: str, user_confirmation: str, test_start: str | None = None, readback: dict | None = None,
-                   enhancements: dict | None = None) -> dict:
+def launch_confirm(session_id: str, profile_id: int, campaign_id: int, cycle_id: int, s14_stage_run_id: int, output_version: int,
+                   ads: list[dict], launched_at: str, user_confirmation: str = "", test_start: str | None = None,
+                   readback: dict | None = None, enhancements: dict | None = None) -> dict:
     """Gerçek yayın kaydı ve S15 geçişi: onaylı S14 sürümü + reklam kimlikleri + gerçek tarih + kullanıcı teyidi (+ MCP okuma).
+    Geri alınamaz (K04). 2.10.19: teyit kullanıcının bu oturumdaki son mesajından alınır (session_id): kimlikleri ve saati kullanıcıya
+    gösterip "bu bilgilerle yayını kaydedeyim mi?" diye sor; "evet" ya da "yayına aldım" cevabından sonra çağır. Ret geçmez.
     enhancements (2.3.0): yayındaki Advantage+ kreatif iyileştirmeleri {checked, source: advanced_preview | meta_mcp | user,
     on: [{name, kind: text | visual | audio | destination | other, creative_keys?}], off: [ad]}; verilmezse 'kontrol edilmedi'."""
-    return call(lambda s: s.launch_confirm(profile_id, campaign_id, cycle_id, s14_stage_run_id, output_version, ads, launched_at,
-                                           user_confirmation, test_start, readback, enhancements))
+    return approval_call(session_id, lambda s: s.launch_confirm(profile_id, campaign_id, cycle_id, s14_stage_run_id, output_version, ads,
+                                                                launched_at, user_confirmation, test_start, readback, enhancements,
+                                                                session_id=session_id))
 
 
 # ---------------------------------------------------------------- devam notu (8.3)

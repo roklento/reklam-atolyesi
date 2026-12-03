@@ -190,6 +190,22 @@ satırları. *Güven:* orta (birim testi; saha verisi yok).
 **Ders:** *Ne zaman:* bir denetim dış bir aracın çıktısını okuyorsa. *Ne yap:* araç başarısız olursa ya da beklenen satır gelmezse
 sonucu "temiz" değil "ölçülemedi" say. *Dayanak:* bu sürümün siyah kare/donma ve sarsıntı satırları. *Güven:* orta.
 
+## 2.10.19 (2026-12-03): onay ve yayın kaydı
+
+**Değişiklikler**
+
+| Bileşen | Tür | Etkilenen vaka / hücre | Gerekçe | Gözlenen fark | Harcama farkı | Karar |
+|---|---|---|---|---|---|---|
+| `servers/ad_memory/admem/s_stage.py` (`launch_confirm`), `server.py`, `admem/approval.py` (`LAUNCH_CORE`), `skills/launch-pack` 12 | işleyiş (geri alınamaz adım) | yayın kaydı × her profil | 2.10.18 dış denetimi K-04: teyit modelin yazdığı metindi ve yalnızca boş olmaması denetleniyordu; ret cümlesi turu S15'e kilitliyordu (K04 geri dönüş yok) | Sentetik turda 4 ret/soru/belirsiz cevap S14'te kalıyor; model "yayına aldım" yazsa da kullanıcının son mesajı esas; paket onayı mesajı yeniden kullanılamıyor; kimlik hatası mesajı harcamıyor | yok | yardım etti (test) |
+| `admem/approval.py` (`FILLER`, `_number`) | işleyiş (onay biçimi) | her kapı × günlük Türkçe konuşan kullanıcı | Aynı denetim K-05: "evet, devam edelim" reddediliyor, "1.250" 1,25 okunuyordu | 8 günlük onay kabul, 8 şartlı/olumsuz/soru cevabı ret; binlik ve ondalık doğru, karışık biçim eşleşmiyor | yok | ölçülecek (yeniden sorulan onay sayısı) |
+| `admem/s_base.py` (`_user_approval` `group`), `s_stage.py` (`gate_approve`), `s_coach.py` (`action_item_set_status`, `playbook_activate`), `skills/coach` 12, `skills/learn` | işleyiş | S16 koçluk ve S17 öğrenme kapıları | Aynı denetim K-05: kapı ve maddeler tek mesajda gösteriliyor ama her biri ayrı "evet" istiyordu | Aynı gruptaki ikinci onay geçiyor; başka tur, grupsuz onay ve 30 dakika sınırı ret | yok | yardım etti (test) |
+| `s_coach.py` (`playbook_propose`, `playbook_activate`) | işleyiş (öğrenme) | kalıcı kural adayı olan profiller | Aynı denetim Y-05: yapısı hiç kaydedilmemiş tur kural doğuruyordu; kural gösterilmeden yazılmış "evet" kuralı açıyordu | Yapısız tur reddediliyor; önerilmeden önceki mesaj reddediliyor | yok | yardım etti (test) |
+
+**Sahada:** henüz yok.
+
+**Ders:** *Ne zaman:* geri alınamaz bir kayıt kullanıcı teyidi istiyorsa. *Ne yap:* teyidi modelin aktardığı metinden değil kullanıcının
+kendi mesajından al ve diğer denetimleri mesajı tüketmeden önce yap. *Dayanak:* bu sürümün yayın kaydı satırı. *Güven:* yüksek.
+
 ## 2.10.18 (2026-11-27): okuma süresi, AI klipte değişmezler, canlı ilerleme panosu
 
 **Değişiklikler**
