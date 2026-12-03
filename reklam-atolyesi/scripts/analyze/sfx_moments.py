@@ -125,8 +125,12 @@ def write_frames(video: str, moments: list[dict], out_dir: str) -> None:
         ok, frame = cap.read()
         if ok:
             p = Path(out_dir) / f"{m['t']:07.3f}_{m['kind']}.jpg"
-            cv2.imwrite(str(p), frame)
-            m["frame"] = str(p)
+            # 2.10.22: cv2.imwrite Windows'ta Türkçe karakterli yola yazamaz ve hata vermeden False döner;
+            # kare bellekte kodlanıp Python ile yazılır.
+            enc_ok, buf = cv2.imencode(".jpg", frame)
+            if enc_ok:
+                p.write_bytes(buf.tobytes())
+                m["frame"] = str(p)
     cap.release()
 
 

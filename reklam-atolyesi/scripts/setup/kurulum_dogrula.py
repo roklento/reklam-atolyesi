@@ -235,9 +235,19 @@ def handle_plugins(data_dir: Path, choice: str, interactive: bool, claude: str |
         det = {**det, "karar": "kapatıldı" if not left else "kısmen kapatıldı", "sonuc": res}
         if not left:
             return None, det
-        new = [p for p in new if p["id"] in left]  # kapatılamayan (ör. kuruma zorunlu) sapma olarak kaydedilir
+        # 2.10.22: kullanıcı kapatmayı seçti. Kurumun zorunlu tuttuğu plugin kullanıcının elinde değildir, sapma olarak kaydedilir.
+        # Komutu hata veren plugin ise "açık kalsın" kararı gibi kabul edilmiş sapma diye yazılmaz: madde açık kalır (doctor kırmızı
+        # gösterir), kullanıcı isterse --plugins birak ile bilerek kabul eder.
+        org = {x["id"] for x in res if not x["ok"] and x.get("reason") == "required_by_org"}
+        failed = [i for i in left if i not in org]
+        if failed:
+            det = {**det, "kapatilamayan": failed,
+                   "karar": "kısmen kapatıldı; kapatılamayanlar sapma diye kaydedilmedi: elle kapatın ya da --plugins birak ile açık bırakmayı onaylayın"}
+        if not org:
+            return None, det
+        new = [p for p in new if p["id"] in org]
     elif choice == "devre-disi":
-        det = {**det, "karar": "kapatılamadı (claude yürütülebilir dosyası bulunamadı)"}
+        return None, {**det, "karar": "kapatılamadı (claude yürütülebilir dosyası bulunamadı); sapma kaydedilmedi"}
     ids = sorted(p["id"] for p in new) + sorted(known & set(sc["clash"]))
     rec = {"id": "other_plugins", "check": "plugins", "spec": "1.6.0 A", "plugin_ids": sorted(set(ids)),
            "deviation": (f"Video üretimi ya da ücretli/yazma sağlayıcısı olan öteki plugin'ler açık bırakıldı ({', '.join(sorted(set(ids)))}). "

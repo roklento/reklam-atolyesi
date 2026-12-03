@@ -1,4 +1,4 @@
-# Reklam Atölyesi (reklam-atolyesi) · 2.10.21
+# Reklam Atölyesi (reklam-atolyesi) · 2.10.22
 
 Meta video reklamlarını **rakip analiziyle stratejiden yayın paketine** kadar üreten, yayındaki reklamları matematikle okuyup koçluk
 yapan ve her turda öğrenen bir Claude Code plugin'i. Marka, reklam hesabı ve ürünler **profil verisidir**; plugin kodu markadan bağımsızdır.
@@ -97,6 +97,23 @@ Kaynak: https://code.claude.com/docs/en/hooks#posttoolusefailure
 Python/Claude başlayamıyorsa hook çalışamaz; kullanıcı ekrandaki hatayı iletir. Arka plan log izleyicisi yoktur.
 
 ## Sürüm notları
+**2.10.22** — kurgu, izin geri çekme, yardımcı betikler ve kurulum (2.10.18 dış denetimi Y-02, Y-03, Y-07, O-02, O-03, O-04, O-06, O-07, D-02)
+- Migration yok, yeni bağımlılık yok. **Müşteri paketi değişti (ZIP yeniden gönderilir):** `kur.ps1` ve `guncelle.ps1` en az Claude Code
+  2.1.295 ister (hook'ların `onFailure` ayarı bu sürümü ister); güncelleyici de sürümü denetler ve gerekirse günceller; boş damga dosyası
+  hata vermez. Kullanılmayan `session_menu_set` aracı kaldırıldı (152 araç).
+- **Geçiş ve açıklama metni (Y-02):** `Master.tsx` geçiş başlamadan gelen sahneyi ilk karesinde dondurup çizer (önceden geçiş boşluğa
+  açılıyordu). Şablon açıklama metnini (`disclaimer.text`) çizmez; metin bir yazı katmanında yoksa hazır plan geçmez, taslakta uyarıdır.
+- **İzin geri çekme (Y-03):** önce/sonra, köşe video ve telefon ekranı bileşenlerinin kaynakları da taranır; yayındaki kreatif de eskir;
+  durdurma maddesi hedef değeri (`PAUSED`) taşır, Meta'dan okunan durumla kapanabilir.
+- **Organik öneri (O-02):** izni olmayan kişinin konuşma dökümü aday olmaz; varlık kaydı bulunamayan döküm izin denetimi notuyla gelir.
+- **Hata hook'u (O-03):** kendi hatasında yalnızca plugin aracında ya da plugin modu açıkken konuşur.
+- **Önizleme ve kareler (O-04):** `--fast` sahne önbellek anahtarına girer; ses efekti kareleri Türkçe karakterli Windows yoluna da yazılır.
+- **Zamanlanmış işler (O-06):** başka oturumun kilidi yalnızca 180 dakikadan eskiyse uzlaştırılır; `analyze` ve `track` zamanlanmış
+  modda soru sormaz; bakım, arşivlenmemiş kampanyanın adını verdiği rakip önizlemesini silmez.
+- **Plugin taraması (O-07):** "VİDEO" gibi Türkçe büyük İ'li yazılar video desenine takılır; kapatılamayan plugin kullanıcı kabulü
+  diye kaydedilmez (kurumun zorunlu tuttuğu plugin sapma olarak kalır).
+- **Para birimi (D-02):** kapı mesajı örneklerinde sabit "TL" yerine hesabın para birimi.
+
 **2.10.21** — talimat ile sunucu uyumu (2.10.18 dış denetimi Y-01, O-01, O-05)
 - Migration yok, yeni bağımlılık yok. Müşteri paketi değişmedi (ZIP yeniden gönderilmez). Yeni MCP aracı: `creative_to_reserve` (153 araç).
 - **Talimattaki biçimler sunucuyu çökertmez (Y-01):** düz sağlayıcı listesi (`providers: ["elevenlabs"]`) `brand_upsert`'te sağlayıcı

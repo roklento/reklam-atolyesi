@@ -73,6 +73,7 @@ günlüğe tek satır gerekçe.
 - Kampanyanın bağlı olduğu profil adı kullanıcıya gösterildi.
 
 ## Kapı mesajı
+`<para birimi>` profilin reklam hesabının para birimidir (TL, USD, EUR …); tutarlar o birimle söylenir, TL sabit yazılmaz (2.10.22).
 Kapı yoktur. Geçiş özeti: "Reklamın özeti hazır. Ürün: <ürün>. Amacımız: …. Meta'da sayacağımız sonuç: … (ör. satış). Hedef
-tarih: …. Günlük bütçe: … TL. Toplam harcama sınırı: <tutar ya da 'koymadık'>. Şimdi rakiplerin reklamlarına bakalım mı? İstemezsen
+tarih: …. Günlük bütçe: … <para birimi>. Toplam harcama sınırı: <tutar ya da 'koymadık'>. Şimdi rakiplerin reklamlarına bakalım mı? İstemezsen
 bu adımı atlayabiliriz."

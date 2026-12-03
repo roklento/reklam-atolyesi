@@ -36,6 +36,20 @@ function Get-ClaudeJson([string[]]$argv) {
     return ,@($obj | ForEach-Object { $_ })
 }
 
+function Get-ClaudeSurum([string]$exe) {
+    $v = (& $exe --version) -join " "
+    if ($v -match "(\d+\.\d+\.\d+)") { return [version]$Matches[1] }
+    return [version]"0.0.0"
+}
+function Read-Damga([string]$path) {
+    # 2.10.22: boş damga dosyasında Get-Content -Raw $null döner ve .Trim() hata verirdi; boş dosya "damga yok" sayılır.
+    if (-not (Test-Path -LiteralPath $path)) { return '' }
+    # Windows PowerShell 5.1'de boş dosyanın sonucu [string] dönüşümünde de boş değer kalır; ayrıca denetlenir.
+    $t = Get-Content -LiteralPath $path -Raw
+    if ($null -eq $t) { return '' }
+    return "$t".Trim()
+}
+
 function Get-KuruluPlugin {
     $rows = Get-ClaudeJson @("plugin", "list", "--json")
     if ($null -eq $rows) { return $null }
@@ -89,6 +103,15 @@ try {
     Update-YolDegiskeni
     $script:ClaudeExe = Find-Claude
     if (-not $script:ClaudeExe) { throw 'Bu bilgisayarda Claude Code bulunamadı. İlk kez kuruyorsanız kur.cmd dosyasını çalıştırın.' }
+    # 2.10.22: kurulumla aynı en düşük sürüm; eski Claude Code'da hook güvenceleri çalışmaz.
+    $EnDusukClaude = [version]"2.1.295"
+    $cv = Get-ClaudeSurum $script:ClaudeExe
+    if ($cv -lt $EnDusukClaude) {
+        Write-Host "Claude Code $cv eski (en az $EnDusukClaude gerekli); güncelleniyor ..."
+        Invoke-Adim $script:ClaudeExe @('update')
+        $cv = Get-ClaudeSurum $script:ClaudeExe
+        if ($cv -lt $EnDusukClaude) { throw "Claude Code güncellenemedi ($cv). Claude uygulamasını güncelleyip guncelle.cmd dosyasını yeniden çalıştırın." }
+    }
     $kurulu = Get-KuruluPlugin
     if (-not $kurulu -or $kurulu.scope -ne 'user' -or -not $kurulu.installPath) {
         throw 'Reklam Atölyesi bu bilgisayarda kurulu görünmüyor. İlk kez kuruyorsanız kur.cmd dosyasını çalıştırın.'
@@ -112,7 +135,7 @@ try {
         Where-Object { $_.LastWriteTime -ge $yedekBasi -and $_.Length -gt 0 } | Sort-Object LastWriteTime | Select-Object -Last 1
     if (-not $yedek) { throw 'Verilerin yedeği alınamadı; güncellemeye başlanmadı.' }
     $pythonStamp = Join-Path $dd '.guncelleme-python-sha256'
-    if (-not (Test-Path -LiteralPath $pythonStamp)) {
+    if (-not (Read-Damga $pythonStamp)) {
         [IO.File]::WriteAllText($pythonStamp, (Get-PythonKilit $kurulu.installPath))
     }
     Invoke-Adim $script:ClaudeExe @('plugin', 'marketplace', 'update', $PazarAdi)
@@ -125,7 +148,7 @@ try {
         throw 'Bu güncelleme dosyası, yayımlanan sürümle uyumlu değil. Geliştiricinin yeni sürümü yayımlaması gerekiyor.'
     }
     $want = Get-PythonKilit $root
-    if ((Get-Content -LiteralPath $pythonStamp -Raw).Trim() -ne $want) {
+    if ((Read-Damga $pythonStamp) -ne $want) {
         if (-not (Get-Command uv -ErrorAction SilentlyContinue)) { throw 'Güncelleme için gereken bir program (uv) bulunamadı. kur.cmd dosyasını bir kez daha çalıştırın.' }
         Write-Host 'Gerekli program parçaları indiriliyor...'
         $env:UV_PROJECT_ENVIRONMENT = Join-Path $dd '.venv'
@@ -137,7 +160,7 @@ try {
     $tpl = Join-Path $root 'templates\remotion'
     $nodeStamp = Join-Path $nd '.kilit-sha256'
     $nodeHash = Get-Sha (Join-Path $tpl 'package-lock.json')
-    $have = if (Test-Path -LiteralPath $nodeStamp) { (Get-Content -LiteralPath $nodeStamp -Raw).Trim() } else { '' }
+    $have = Read-Damga $nodeStamp
     if ($have -ne $nodeHash -or -not (Test-Path -LiteralPath (Join-Path $nd 'node_modules\remotion'))) {
         if (-not (Get-Command npm.cmd -ErrorAction SilentlyContinue)) { throw 'Güncelleme için gereken bir program (npm) bulunamadı. kur.cmd dosyasını bir kez daha çalıştırın.' }
         Write-Host 'Video hazırlama parçaları indiriliyor...'

@@ -478,6 +478,16 @@ def validate(plan: dict, *, style: dict | None = None, beats: list[float] | None
                                                          or any(s["audio"]["mode"] in ("original", "original_clean", "user_vo") for s in scenes)):
             warnings.append("altyazı açık ama kelime zamanları (vo.words) yok; VO yoksa ana mesaj ekran yazısıyla verilir (5.14)")
 
+    # 2.10.22: açıklama metni (yasal not, AI açıklaması) şablonda ayrıca çizilmez; planda bildirilen metin bir yazı katmanında ekranda
+    # yer almalı. Önceden alan doldurulup metin hiçbir sahneye konmazsa video açıklamasız çıkıyordu.
+    disc = plan.get("disclaimer") or {}
+    if disc.get("on") and str(disc.get("text") or "").strip():
+        want = _fold(" ".join(str(disc["text"]).split()))
+        if not any(want in _fold(" ".join(layer_text(l).split())) for s in scenes for l in s["layers"]):
+            (errors if plan["status"] == "ready" else warnings).append(
+                "açıklama metni (disclaimer.text) hiçbir yazı katmanında yok: videoda okunacak bir sahneye (ör. kapanış) yazı katmanı olarak "
+                "eklenmeli; şablon bu metni ayrıca çizmez")
+
     ai_share = round(ai_dur / video_dur, 4) if video_dur > 0 else 0.0
     declared = (plan.get("provenance") or {}).get("ai_share")
     if declared is not None and abs(float(declared) - ai_share) > 0.01:

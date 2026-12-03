@@ -103,6 +103,9 @@ def test_disclaimer_field_and_safe_zone_40():
     """Açıklama metni (ya da AI) içeren 9:16 planda yazılar alttaki %40'a girmez; varsayılan plan değişmez (1.4.2, Meta resmi kılavuzu)."""
     import checks as CK
     p = plan(disclaimer={"on": True, "text": "Bu reklamda yapay zekâ ile üretilmiş görüntü vardır.", "reason": "ai"})
+    # 2.10.22: açıklama metni bir yazı katmanında olmalı (şablon ayrıca çizmez)
+    p["scenes"][2]["layers"].append({"type": "text", "preset": "text_reveal", "anchor": "safe_top",
+                                     "text": "Bu reklamda yapay zekâ ile üretilmiş görüntü vardır."})
     r = editplan.validate(p, beats=[0.0, 2.0, 4.0])
     assert r["valid"], r["errors"]
     low = plan()

@@ -17,6 +17,7 @@ import json
 import os
 import re
 import subprocess
+import unicodedata
 from pathlib import Path
 
 SELF = "reklam-atolyesi"
@@ -140,9 +141,16 @@ def _frontmatter(p: Path) -> dict:
     return {k: v.strip("'\"") for k, v in out.items()}
 
 
+def fold(s: str) -> str:
+    """Türkçe güvenli küçük harf (2.10.22): "VİDEO".lower() "vi̇deo" (i + birleşik nokta) olur ve desene takılmazdı.
+    İ/ı önce i yapılır, sonra birleşik işaretler atılır."""
+    s = (s or "").replace("İ", "i").replace("ı", "i").lower()
+    return "".join(ch for ch in unicodedata.normalize("NFKD", s) if not unicodedata.combining(ch))
+
+
 def trigger_text(fm: dict, fallback_name: str = "") -> str:
-    """Video deseni aranan metin: ad + açıklama + tetik metni (küçük harf)."""
-    return " ".join([fm.get("name") or fallback_name, fm.get("description", ""), fm.get("when_to_use", "")]).lower()
+    """Video deseni aranan metin: ad + açıklama + tetik metni (Türkçe güvenli küçük harf)."""
+    return fold(" ".join([fm.get("name") or fallback_name, fm.get("description", ""), fm.get("when_to_use", "")]))
 
 
 def _as_list(v) -> list:
@@ -197,7 +205,7 @@ def inspect(install_path: str) -> dict:
 
 
 def _tokens(s: str) -> set[str]:
-    return set(t for t in re.split(r"[^a-z0-9]+", (s or "").lower()) if t)
+    return set(t for t in re.split(r"[^a-z0-9]+", fold(s)) if t)
 
 
 def classify(info: dict, extra_servers: dict | None = None, r: dict | None = None) -> dict:

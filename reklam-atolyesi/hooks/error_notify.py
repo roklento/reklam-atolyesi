@@ -77,10 +77,26 @@ def notify(data_dir, data):
         'additionalContext': context}}
 
 
-if __name__ == '__main__':
+def _ours(data_dir, data):
+    """2.10.22: hook kendi hatasında yalnızca plugin'e ait olduğu kesin olan durumda konuşur (kendi aracımız ya da plugin modu açık).
+    Plugin modu kapalıyken başka araçların hatasında kullanıcıya plugin mesajı gösterilmez."""
+    if str((data or {}).get('tool_name', '')).startswith(pm.OWN_SERVER_PREFIX):
+        return True
     try:
-        result = notify(pm.data_dir_from_argv(), pm.read_input())
+        sid = (data or {}).get('session_id')
+        return bool(data_dir is not None and pm.valid_sid(sid) and pm.plugin_mode(data_dir, sid))
+    except Exception:
+        return False
+
+
+if __name__ == '__main__':
+    data_dir, data = None, {}
+    try:
+        data = pm.read_input()
+        data_dir = pm.data_dir_from_argv()
+        result = notify(data_dir, data)
         if result:
             pm.emit(result)
     except Exception:
-        pm.emit({'systemMessage': 'Burada bir hata aldık ve kaydını tutamadık. Ekranda gördüğün hata mesajını geliştiriciye iletirsen düzeltebiliriz.'})
+        if _ours(data_dir, data):
+            pm.emit({'systemMessage': 'Burada bir hata aldık ve kaydını tutamadık. Ekranda gördüğün hata mesajını geliştiriciye iletirsen düzeltebiliriz.'})

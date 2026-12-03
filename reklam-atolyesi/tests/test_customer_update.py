@@ -70,7 +70,7 @@ def test_failure_notification_scope_and_redaction(data_dir):
 
 
 @pytest.mark.skipif(os.name != 'nt', reason='Windows müşteri paketi')
-@pytest.mark.parametrize('mode', ['same', 'changed', 'update-fails', 'deps-fail', 'missing', 'no-backup'])
+@pytest.mark.parametrize('mode', ['same', 'changed', 'update-fails', 'deps-fail', 'missing', 'no-backup', 'old-claude', 'empty-stamp'])
 def test_windows_updater_flow(tmp_path, mode):
     """Gerçek PS 5.1 kontrol akışı; dış servis/kurulum çağrıları sahte, müşteri verisine erişim yok."""
     dd = tmp_path / 'müşteri veri'
@@ -87,6 +87,8 @@ def test_windows_updater_flow(tmp_path, mode):
     (dd / '.venv/Scripts/python.exe').touch()
     (dd / '.node/node_modules/remotion').mkdir(parents=True)
     (dd / '.node/.kilit-sha256').write_text(hashlib.sha256(b'node').hexdigest().upper())
+    if mode == 'empty-stamp':
+        (dd / '.guncelleme-python-sha256').write_text('')  # 2.10.22: boş damga dosyası hata vermez
     if mode in ('changed', 'deps-fail'):
         (new / 'servers/ad_memory/uv.lock').write_text('new deps')
         (new / 'templates/remotion/package-lock.json').write_text('new node')
@@ -97,6 +99,7 @@ def test_windows_updater_flow(tmp_path, mode):
 $script:moved = $false
 function Update-YolDegiskeni { }
 function Find-Claude { return 'mock-claude' }
+function Get-ClaudeSurum([string]$exe) { if ('MODE' -eq 'old-claude') { return [version]'2.1.200' } return [version]'2.1.300' }
 function Get-KayitliVeriKlasoru { return DD }
 function Get-KuruluPlugin {
     if ('MODE' -eq 'missing') { return $null }
@@ -131,7 +134,7 @@ function Invoke-Adim([string]$exe, [string[]]$argv) {
     result = subprocess.run(['powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', str(test_script)],
                             capture_output=True, timeout=30, env=env)
     output = result.stdout.decode('utf-8', errors='replace') + result.stderr.decode('utf-8', errors='replace')
-    assert result.returncode == (0 if mode in ('same', 'changed') else 1), output
+    assert result.returncode == (0 if mode in ('same', 'changed', 'empty-stamp') else 1), output
     entries = [json.loads(s) for s in calls.read_text(encoding='utf-8-sig').splitlines()] if calls.exists() else []
     # Geçici klasör yolu (Windows'ta ".../pytest-of-<kullanıcı>/...") komut sanılmasın: yalnızca çağrılan komutlar aranır.
     tmp_json = json.dumps(str(tmp_path))[1:-1]
@@ -139,6 +142,10 @@ function Invoke-Adim([string]$exe, [string[]]$argv) {
     assert not any(any(word in s for word in ('doctor.py', 'kurulum.ps1', 'kurulum_dogrula.py', 'pytest', 'smoke.py')) for s in called)
     if mode == 'missing':
         assert not entries
+        return
+    if mode == 'old-claude':
+        # 2.10.22: eski Claude Code önce güncellenir; güncellenemezse yedek alınmadan durur
+        assert len(entries) == 1 and entries[0]['argv'] in (['update'], 'update') and 'güncellenemedi' in output
         return
     assert entries[0]['argv'][1] == 'backup'
     if mode == 'no-backup':
@@ -151,7 +158,7 @@ function Invoke-Adim([string]$exe, [string[]]$argv) {
     assert entries[2]['argv'] == ['plugin', 'update', 'reklam-atolyesi@reklam-atolyesi', '--scope', 'user']
     assert any(e['exe'] == 'uv' for e in entries) == (mode in ('changed', 'deps-fail'))
     assert any(e['exe'] == 'npm.cmd' for e in entries) == (mode == 'changed')
-    assert any('finish' in e['argv'] for e in entries) == (mode in ('same', 'changed'))
+    assert any('finish' in e['argv'] for e in entries) == (mode in ('same', 'changed', 'empty-stamp'))
     assert list((dd / 'logs').glob('reklam-atolyesi-guncelleme-*.log'))
     if mode in ('update-fails', 'deps-fail'):
         assert 'geliştiriciye gönderin' in output

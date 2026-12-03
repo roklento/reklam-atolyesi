@@ -648,7 +648,9 @@ class BaseStore:
                 self.ex("UPDATE cycles SET jobs_json=? WHERE id=?", (jdump(refs), cycle_id))
         return j
 
-    def job_claim(self, profile_id: int, job_id: str, session_id: str, stale_after_min: int = 180) -> dict:
+    JOB_STALE_MIN = 180  # sahiplenme bu süreden eskiyse yarım kalmış sayılır
+
+    def job_claim(self, profile_id: int, job_id: str, session_id: str, stale_after_min: int = JOB_STALE_MIN) -> dict:
         """Aynı işin iki oturumda başlamasını önler (atomik sahiplenme, 4.4)."""
         with self.tx():
             p = self._profile(profile_id)
@@ -679,8 +681,14 @@ class BaseStore:
             j = next((x for x in jobs if x["job_id"] == job_id), None)
             if j is None:
                 raise AdMemoryError(f"iş kaydı yok: {job_id}")
-            if j.get("claim") and j["claim"].get("session_id") != session_id and status != "reconciled":
-                raise AdMemoryError("bu oturum işi sahiplenmemiş")
+            claim = j.get("claim")
+            if claim and claim.get("session_id") != session_id:
+                if status != "reconciled":
+                    raise AdMemoryError("bu oturum işi sahiplenmemiş")
+                # 2.10.22: başka oturumun kilidi yalnızca yarım kalmışsa (süresi geçmişse) uzlaştırılır; canlı çalışan iş silinmez.
+                at = parse_iso(claim.get("at"))
+                if at and (utcnow() - at).total_seconds() < self.JOB_STALE_MIN * 60:
+                    raise AdMemoryError("iş başka oturumda hâlâ çalışıyor; kilidi yarım kalmış sayılmadan uzlaştırılamaz")
             j.pop("claim", None)
             j["status"] = "planned"
             j["last_status"] = status
