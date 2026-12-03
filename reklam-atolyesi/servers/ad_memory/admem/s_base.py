@@ -496,14 +496,18 @@ class BaseStore:
             return self._session_write(session_id, s if out is None else out)
 
     def _user_approval(self, session_id: str | None, approval_text: str | None, since: str | None,
-                       number: float | None = None, profile_id: int | None = None, core: frozenset | None = None) -> str:
+                       number: float | None = None, profile_id: int | None = None, core: frozenset | None = None,
+                       group: str | None = None) -> str:
         """2.10.7: onay ifadesinin kaynağı ve biçimi (admem/approval.py). session_id verilirse onay, navigator hook'unun bu oturuma
         yazdığı SON kullanıcı mesajıdır: onaylanan şey (tahmin, belge sürümü) gösterildikten sonra yazılmış, süresi geçmemiş ve
         daha önce başka bir onay için kullanılmamış olmalı. Model metni kendi yazamaz. session_id yoksa (doğrudan çağrı, test)
         verilen metin aynı biçim denetiminden geçer (MCP aracı boş session_id'yi kabul etmez; bu yol yalnızca doğrudan çağrı içindir).
         2.10.11: profile_id verilirse mesaj başka bir markaya bağlı oturumda yazılmamış olmalı (B markasında yazılan "evet" A'nın işini
         onaylamaz; henüz markaya bağlanmamış oturumdaki mesaj, aynı kullanıcının kendi oturumu olduğu için geçer);
-        500 karakterde kesilmiş mesaj onay sayılmaz. Dönen değer kayda yazılacak onay metnidir."""
+        500 karakterde kesilmiş mesaj onay sayılmaz. Dönen değer kayda yazılacak onay metnidir.
+        2.10.19: group verilirse aynı gruptaki onaylar aynı mesajı paylaşabilir. Kullanıcıya tek mesajda birlikte gösterilen kararlar
+        (ör. koçluk kapısı ve karar maddeleri, öğrenme kapısı ve kalıcı kurallar) tek "evet"le onaylanır; mesaj başka bir grubun ya
+        da grupsuz bir onayın işinde yeniden kullanılamaz."""
         from . import approval as AP
         if not session_id:
             return AP.require(approval_text, number, core)
@@ -516,11 +520,13 @@ class BaseStore:
                 return
             last = prompts[-1]
             used = set(s.get("consumed_prompts") or [])
+            groups = s.get("consumed_groups") or {}
+            shared = bool(group) and last.get("id") in used and groups.get(last.get("id")) == group
             at = parse_iso(last.get("at"))
             ref = parse_iso(since) if since else None
             now = parse_iso(now_iso())
             said_in = last.get("profile_id", s.get("profile_id"))
-            if last.get("id") in used:
+            if last.get("id") in used and not shared:
                 out["err"] = "kullanıcının son mesajı başka bir onay için kullanıldı; yeni onay için kullanıcıya yeniden sor"
             elif at is None or (ref is not None and at < ref):
                 out["err"] = "kullanıcının son mesajı, onaylanacak şey gösterilmeden önce yazılmış; kullanıcıya göster ve onayını iste"
@@ -536,7 +542,12 @@ class BaseStore:
                 if not ok:
                     out["err"] = f"kullanıcının son mesajı onay sayılmaz: {why}"
                     return
-                s["consumed_prompts"] = (list(used) + [last.get("id")])[-50:]
+                if not shared:
+                    s["consumed_prompts"] = (list(used) + [last.get("id")])[-50:]
+                    if group:
+                        groups[last.get("id")] = group
+                        keep = set(s["consumed_prompts"])
+                        s["consumed_groups"] = {k: v for k, v in groups.items() if k in keep}
                 out["text"] = (last.get("text") or "").strip()
         self._session_update(session_id, take)
         if "err" in out:

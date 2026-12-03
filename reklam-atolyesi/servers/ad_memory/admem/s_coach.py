@@ -338,7 +338,8 @@ class CoachMixin:
                 raise AdMemoryError("yalnızca önerilen madde onaylanır")
             if not session_id and not (approval_text and approval_text.strip()):
                 raise AdMemoryError("onay kullanıcının açık ifadesini ister")
-            approval_text = self._user_approval(session_id, approval_text, it.get("created_at"), profile_id=profile_id)  # 2.10.7
+            approval_text = self._user_approval(session_id, approval_text, it.get("created_at"), profile_id=profile_id,
+                                                group=f"coach:{it['cycle_id']}")  # 2.10.7; 2.10.19: koçluk kapısıyla aynı mesaj
             with self.tx():
                 did = decision_id or self._decision_insert(profile_id, it["campaign_id"], it["cycle_id"], None, None, None, None,
                                                            f"action:{it['id']}:approved", f"kullanıcı: «{approval_text.strip()}»", "user")
@@ -513,9 +514,9 @@ class CoachMixin:
                       "JOIN profiles p ON p.brand_id=c.brand_id WHERE cy.id=? AND p.id=?", (val, profile_id))
         if not vcy:
             raise AdMemoryError("doğrulama turu bu profilin kayıtlarında yok")
-        if vcy["structure_detected"] in ("bootstrap", "deviated", "unverified"):
-            raise AdMemoryError(f"doğrulama turunun kayıtlı yapısı '{vcy['structure_detected']}': kontrollü kreatif testi sayılmaz; kural "
-                                "aday olmaz, hipotez defterinde kalır (6.6)")
+        if vcy["structure_detected"] not in ("creative_test", "ab_test"):  # 2.10.19: yapısı hiç kaydedilmemiş tur da sayılmaz
+            raise AdMemoryError(f"doğrulama turunun kayıtlı yapısı '{vcy['structure_detected'] or 'kaydedilmedi'}': kontrollü kreatif testi "
+                                "sayılmaz; kural aday olmaz, hipotez defterinde kalır (6.6). Yapı Meta'dan okunup cycle_set ile kaydedilir")
         enh = jload(vcy["enhancements_json"], None) if isinstance(vcy["enhancements_json"], str) else vcy["enhancements_json"]
         if enh:
             if not enh.get("checked"):
@@ -543,7 +544,8 @@ class CoachMixin:
             raise AdMemoryError(f"kural {r['status']} durumunda")
         if not session_id and not (approval_text and approval_text.strip()):
             raise AdMemoryError("playbook kuralı kullanıcı onayıyla aktifleşir (S17 kapısı, 8.6)")
-        approval_text = self._user_approval(session_id, approval_text, None, profile_id=profile_id)  # 2.10.7
+        # 2.10.7; 2.10.19: onay kural önerildikten sonra yazılmış olmalı ve öğrenme kapısıyla aynı mesajı paylaşabilir
+        approval_text = self._user_approval(session_id, approval_text, r["created_at"], profile_id=profile_id, group=f"learn:{int(profile_id)}")
 
         with self.tx():
             self.ex("UPDATE playbook_rules SET status='active', last_validated_at=?, rounds_since_validation=0 WHERE id=?", (now_iso(), r["id"]))

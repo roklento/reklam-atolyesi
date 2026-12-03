@@ -103,9 +103,12 @@ Yok.
 11. Kullanıcı "yayına aldım" deyince: Ads Manager'dan reklam kimlikleri (her biri `creative_key` adını taşır), reklam seti, gerçek yayın
     saati ve test başlangıcı istenir. MCP yolunda salt okuma karşılaştırma: `ads_get_ad_entities(level="ad", …)` → okunan kimlikler
     `readback={ad_ids:[…]}`. Adlandırma eşlemesi: `PY PR/scripts/meta/meta_tools.py naming --name "<reklam adı>"`.
-12. `launch_confirm(profile_id, campaign_id, cycle_id, s14_stage_run_id, output_version, ads=[{meta_ad_id, creative_key, meta_ad_name,
-    adset_id, campaign_meta_id}], launched_at, user_confirmation, test_start?, readback?, enhancements)` → `ads` kayıtları, `cycles.launched_at`,
-    S15 geçişi. Yedek anahtar ya da risk eşlemesi olmayan anahtar reddedilir.
+12. Kaydetmeden önce kullanıcıya okunan kimlikleri, reklam adlarını ve yayın saatini kısaca göster: "Bu bilgilerle yayını kaydediyorum.
+    Bundan sonra bu turun paketine geri dönemeyiz. Kaydedeyim mi?" Kullanıcının cevabı ("evet", "yayına aldım") gelince
+    `launch_confirm(session_id, profile_id, campaign_id, cycle_id, s14_stage_run_id, output_version, ads=[{meta_ad_id, creative_key,
+    meta_ad_name, adset_id, campaign_meta_id}], launched_at, test_start?, readback?, enhancements)` → `ads` kayıtları,
+    `cycles.launched_at`, S15 geçişi. Teyit kullanıcının bu oturumdaki son mesajından alınır (2.10.19); kimlik ya da saat yazdığı
+    mesaj teyit sayılmaz, özeti gösterip ayrıca sor. Yedek anahtar ya da risk eşlemesi olmayan anahtar reddedilir.
     `enhancements` (2.3.0, adım 5a): `{checked: true, source: "advanced_preview" | "meta_mcp" | "user", on: [{name, kind: text | visual |
     audio | destination | other, creative_keys?}], off: [ad]}`. Kullanıcıya "Gelişmiş önizlemede açık kalan iyileştirme var mı? Varsa
     adlarını yaz" diye sorulur; bakılmadıysa alan verilmez ve tur "kontrol edilmedi" diye kaydedilir (dönen `warnings` kullanıcıya

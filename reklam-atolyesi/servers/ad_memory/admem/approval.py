@@ -24,11 +24,19 @@ FILLER = frozenset({"ediyorum", "ederim", "ediyoruz", "et", "bunu", "bu", "su", 
                     "tl", "try", "usd", "kaydet", "guzel", "iyi", "super", "harika", "dogru", "paket", "paketi",
                     # onaylanan işi kullanıcının kendi ağzından söyleyen fiiller (ör. "evet, hazırla"); tek başına onay değildir
                     "hazirla", "hazirlayabilirsin", "yaz", "yazalim", "yazabilirsin", "yapalim", "yapabilirsin", "baslayalim",
-                    "ilerleyelim", "gecelim", "uygula", "uygulayalim", "uygulayacagim", "durduracagim", "durdurdum"})
+                    "ilerleyelim", "gecelim", "uygula", "uygulayalim", "uygulayacagim", "durduracagim", "durdurdum",
+                    # 2.10.19: günlük konuşmada onayın yanında duran sözler (ör. "evet, devam edelim", "tamam, geçebiliriz",
+                    # "evet, beğendim"). Hiçbiri tek başına onay değildir; olumsuz ekli biçimleri (geçmeyelim, beğenmedim) listede yoktur.
+                    "edelim", "edebiliriz", "edebilirsin", "gecebiliriz", "gecebilirsin", "ilerleyebiliriz", "ilerleyebilirsin",
+                    "baslayabiliriz", "baslayabilirsin", "uretebilirsin", "uretelim", "uretebiliriz", "yapabiliriz",
+                    "hazirlayalim", "kaydedelim", "kaydedebilirsin", "begendim", "begendik", "cok", "hadi", "haydi", "simdi"})
 
 
 # Silme onayında "evet"in yanında "sil / unut" da onay kelimesidir (ör. "evet, sil", "bunu unut"). "silme", "unutma" listede yoktur.
 FORGET_CORE = frozenset({"sil", "silebilirsin", "silelim", "unut", "unutabilirsin", "unutalim"})
+# Yayın kaydında (launch_confirm) "evet"in yanında yayını bildiren sözler de onaydır (ör. "yayına aldım", "yayında").
+# "yayınlamadım", "almadım" listede yoktur; bu yüzden ret onay sayılmaz (2.10.19).
+LAUNCH_CORE = frozenset({"yayina", "yayinda", "aldim", "aldik", "yayinladim", "yayinladik", "baslattim", "baslattik", "actim", "actik"})
 # Başka dilde onay: kabul edilmez, kullanıcıya Türkçe kısa cevap yazması söylenir (2.10.11)
 FOREIGN_YES = frozenset({"yes", "yeah", "yep", "sure", "approve", "approved", "confirm", "confirmed", "si", "oui", "ja", "da"})
 # Mesajda bulunabilecek karakterler (Türkçe harfler katlandıktan sonra). Emoji, başka alfabe ya da soru işareti varsa mesaj onay sayılmaz.
@@ -50,6 +58,18 @@ def fold(s: str) -> str:
 _COMMAND = re.compile(r"^/(?:reklam-atolyesi:)?onayla(?=\s|$)")
 
 
+def _number(tok: str) -> float | None:
+    """Mesajdaki sayı. Türkçe binlik ayırıcı nokta: "1.250" ve "12.500" binlik gruplu tam sayıdır (2.10.19). Virgül ondalıktır
+    ("1,5"). Birden çok ayırıcı biçimi karışıksa sayı okunamaz (None) ve onaylanan değerle eşleşmez."""
+    if re.fullmatch(r"\d{1,3}(?:\.\d{3})+", tok):
+        return float(tok.replace(".", ""))
+    t = tok.replace(",", ".")
+    try:
+        return float(t)
+    except ValueError:
+        return None
+
+
 def check(text: str | None, number: float | None = None, core: frozenset | None = None) -> tuple[bool, str | None]:
     """(onay mı, değilse nedeni). number verilirse mesajdaki her sayı ona eşit olmalı. core: bu onayda ayrıca geçerli onay kelimeleri
     (ör. silmede FORGET_CORE). 2.10.11: /onayla yalnızca tam komut olarak geçer ve arkasındaki metin de aynı denetimden geçer
@@ -66,7 +86,7 @@ def check(text: str | None, number: float | None = None, core: frozenset | None 
     body = low[cmd.end():] if cmd else low
     if not _ALLOWED.fullmatch(body):
         return False, "mesajda harf ve rakam dışında işaret (emoji, soru işareti) ya da başka alfabe var; kullanıcıdan kelimeyle cevap iste"
-    nums = [float(n.replace(",", ".")) for n in re.findall(r"\d+(?:[.,]\d+)?", body)]
+    nums = [_number(n) for n in re.findall(r"\d+(?:[.,]\d+)*", body)]
     words = re.findall(r"[a-z]+", body)
     okw = CORE | (core or frozenset())
     if not cmd and not any(w in okw for w in words):
@@ -77,7 +97,7 @@ def check(text: str | None, number: float | None = None, core: frozenset | None 
     if extra:
         return False, ("mesaj yalnızca onaydan oluşmuyor (" + ", ".join(extra[:5]) + "); şart, ret ya da değişiklik isteği "
                        "onay sayılmaz: kullanıcıya açıkça sor")
-    if nums and number is not None and any(abs(n - float(number)) > 1e-9 for n in nums):
+    if nums and number is not None and any(n is None or abs(n - float(number)) > 1e-9 for n in nums):
         return False, f"mesajdaki sayı onaylanan değerle ({number:g}) aynı değil"
     return True, None
 

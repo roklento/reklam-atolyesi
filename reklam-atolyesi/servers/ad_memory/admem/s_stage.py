@@ -634,7 +634,9 @@ class StageMixin:
         blockers = self._gate_blockers(profile_id, run)
         if blockers:
             raise AdMemoryError("kapı geçilemez: " + "; ".join(blockers))
-        approval_text = self._user_approval(session_id, approval_text, run["finished_at"], profile_id=profile_id)
+        # 2.10.19: koçluk ve öğrenme kapısında kararlar kapı mesajında birlikte gösterilir; aynı "evet" maddeleri ve kuralları da onaylar
+        group = (f"coach:{run['cycle_id']}" if run["stage"] == "S16" else f"learn:{int(profile_id)}" if run["stage"] == "S17" else None)
+        approval_text = self._user_approval(session_id, approval_text, run["finished_at"], profile_id=profile_id, group=group)
 
         c = self.q1("SELECT * FROM campaigns WHERE id=?", (run["campaign_id"],)) if run["campaign_id"] else None
         cy = self.q1("SELECT * FROM cycles WHERE id=?", (run["cycle_id"],)) if run["cycle_id"] else None
@@ -793,13 +795,16 @@ class StageMixin:
         return {"stage": "S06", "footage": len(files), "photos": len(photos)}
 
     def launch_confirm(self, profile_id: int, campaign_id: int, cycle_id: int, s14_stage_run_id: int, output_version: int,
-                       ads: list[dict], launched_at: str, user_confirmation: str, test_start: str | None = None,
-                       readback: dict | None = None, enhancements: dict | None = None) -> dict:
+                       ads: list[dict], launched_at: str, user_confirmation: str = "", test_start: str | None = None,
+                       readback: dict | None = None, enhancements: dict | None = None, session_id: str | None = None) -> dict:
         """Gerçek yayın kaydı: onaylı S14 sürümü, reklam kimlikleri, gerçek tarih ve kullanıcı teyidi birlikte (4.2).
-        2.3.0: enhancements = yayındaki Advantage+ kreatif iyileştirmeleri; verilmezse 'kontrol edilmedi' kaydı ve uyarı."""
+        2.3.0: enhancements = yayındaki Advantage+ kreatif iyileştirmeleri; verilmezse 'kontrol edilmedi' kaydı ve uyarı.
+        2.10.19: teyit kullanıcının kendi son mesajından alınır (session_id; gate_approve ile aynı yol). Kayıt geri alınamaz (K04):
+        "hayır, henüz yayınlamadım" gibi bir mesaj ya da modelin yazdığı metin turu yayına kilitlemez."""
+        from . import approval as AP
         c = self._campaign(profile_id, campaign_id)
         cy = self._cycle(profile_id, cycle_id, campaign_id)
-        if not user_confirmation or not user_confirmation.strip():
+        if not session_id and (not user_confirmation or not user_confirmation.strip()):
             raise AdMemoryError("kullanıcının yayın teyidi zorunlu")
         run = self.q1("SELECT * FROM stage_runs WHERE id=?", (int(s14_stage_run_id),))
         if not run or run["stage"] != "S14" or run["cycle_id"] != cy["id"]:
@@ -819,21 +824,26 @@ class StageMixin:
         rl = jload(cy["risk_limits_json"], {}) or {}
         mapping = rl.get("mapping") or {}
         enh = normalize_enhancements(enhancements, keys)
+        for a in ads:  # 2.10.19: kimlik ve eşleme denetimi, kullanıcının onay mesajı tüketilmeden önce
+            ck = a.get("creative_key")
+            if not a.get("meta_ad_id"):
+                raise AdMemoryError("her reklam meta_ad_id taşımalı")
+            if ck and ck not in keys:
+                raise AdMemoryError(f"creative_key {ck} bu turun test kreatiflerinde yok (yedekler sessizce yayına eklenmez)")
+            if ck and ck not in mapping:
+                raise AdMemoryError(f"creative_key {ck} için risk sınırı eşlemesi yok")
         if readback is not None:
             seen = {str(x) for x in (readback.get("ad_ids") or [])}
             notfound = [a["meta_ad_id"] for a in ads if str(a["meta_ad_id"]) not in seen]
             if notfound:
                 raise AdMemoryError("salt okuma karşılaştırmasında bulunamayan reklam kimlikleri: " + ", ".join(notfound))
+        # 2.10.19: kullanıcının mesajı en son, diğer denetimler geçtikten sonra tüketilir (kimlik hatası yeni bir "evet" istetmesin)
+        user_confirmation = self._user_approval(session_id, user_confirmation, run["finished_at"], profile_id=profile_id,
+                                                core=AP.LAUNCH_CORE)
         bid = c["brand_id"]
         with self.tx():
             for a in ads:
-                if not a.get("meta_ad_id"):
-                    raise AdMemoryError("her reklam meta_ad_id taşımalı")
                 ck = a.get("creative_key")
-                if ck and ck not in keys:
-                    raise AdMemoryError(f"creative_key {ck} bu turun test kreatiflerinde yok (yedekler sessizce yayına eklenmez)")
-                if ck and ck not in mapping:
-                    raise AdMemoryError(f"creative_key {ck} için risk sınırı eşlemesi yok")
                 self.ex("""INSERT INTO ads(brand_id,campaign_id,cycle_id,creative_key,meta_ad_id,meta_ad_name,adset_id,campaign_meta_id,launched_at,status)
                            VALUES(?,?,?,?,?,?,?,?,?, 'active')
                            ON CONFLICT(brand_id, meta_ad_id) DO UPDATE SET campaign_id=excluded.campaign_id, cycle_id=excluded.cycle_id,

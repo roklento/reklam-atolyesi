@@ -1,4 +1,4 @@
-# Reklam Atölyesi (reklam-atolyesi) · 2.10.18
+# Reklam Atölyesi (reklam-atolyesi) · 2.10.19
 
 Meta video reklamlarını **rakip analiziyle stratejiden yayın paketine** kadar üreten, yayındaki reklamları matematikle okuyup koçluk
 yapan ve her turda öğrenen bir Claude Code plugin'i. Marka, reklam hesabı ve ürünler **profil verisidir**; plugin kodu markadan bağımsızdır.
@@ -97,6 +97,18 @@ Kaynak: https://code.claude.com/docs/en/hooks#posttoolusefailure
 Python/Claude başlayamıyorsa hook çalışamaz; kullanıcı ekrandaki hatayı iletir. Arka plan log izleyicisi yoktur.
 
 ## Sürüm notları
+**2.10.19** — onay ve yayın kaydı (2.10.18 dış denetimi K-04, K-05, Y-05)
+- Migration yok, yeni bağımlılık yok. Müşteri paketi değişmedi (ZIP yeniden gönderilmez).
+- **Yayın kaydı kullanıcının kendi mesajından (K-04):** `launch_confirm` artık `session_id` ister ve teyidi `gate_approve` gibi
+  kullanıcının bu oturumdaki son mesajından alır. "hayır, henüz yayınlamadım" ya da "yayına alalım mı?" turu S15'e kilitlemez
+  (K04 geri dönüşü kapatırdı). Yayını bildiren sözler (`approval.LAUNCH_CORE`: "yayına aldım", "yayında"…) onaydır; paket onayında
+  kullanılan mesaj yayın için yeniden kullanılamaz. Kimlik ve eşleme denetimleri mesaj tüketilmeden önce yapılır.
+- **Günlük Türkçe onaylar (K-05):** "evet, devam edelim", "tamam, geçebiliriz", "evet, beğendim" gibi cevaplar onay sayılır; şartlı,
+  olumsuz ya da soru biçimli cevaplar yine sayılmaz. "1.250" binlik ayırıcıyla 1250 okunur; karışık biçim eşleşmez.
+- **Tek mesajda gösterilen kararlar tek "evet"le (K-05):** koçluk kapısı ve karar maddeleri (`coach:<tur>`), öğrenme kapısı ve kalıcı
+  kurallar (`learn:<profil>`) aynı mesajı paylaşır; mesaj başka grubun ya da grupsuz bir onayın (ör. ücretli üretim) işinde geçmez.
+- **Kalıcı kural (Y-05):** doğrulama turunun yapısı kaydedilmemişse kural önerilmez; kural onayı kural önerildikten sonra yazılmış olmalı.
+- `skills/launch-pack` 12, `skills/coach` 12, `skills/learn`; `tests/test_v21019_onay_yayin.py`.
 **2.10.18** — yazının okuma süresi, AI klipte ürünün değişmezleri, canlı ilerleme panosu (dış video aracı karşılaştırmasından)
 - Migration yok, yeni bağımlılık yok. Müşteri paketi değişmedi (ZIP yeniden gönderilmez).
 - **Okuma süresi uzunluğa göre:** yazı ekranda saniyede 15 harf (boşluk sayılmaz) + 0,5 sn pay kadar kalmalı, kısa yazıda alt sınır
