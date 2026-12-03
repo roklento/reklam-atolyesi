@@ -35,8 +35,9 @@ gerçek çekimli eşin kullanılabilirliği.
    `PY PR/scripts/analyze/measure.py --clip <proxy> --shake-permille <‰> --audio <wav> --out analysis/clips/<id>_measure.json`
    `PY PR/scripts/analyze/contact_sheet.py --video <proxy> --out analysis/clips/<id>_sheet.jpg` (6×4, zaman damgalı)
 3. **Kayıt:** her klip için `asset_register(profile_id, kind="footage", path, campaign_id, shot_no, score={sharpness, exposure, shake,
-   motion, audio, overall}, best_ranges=[{in_s, out_s, why}], audio={usable, noise_floor_db, speech, snr_db, suggestion}, people=[{t, kind,
-   speaking, consent_id?}], tags, notes)` (aynı SHA-256 → güncelleme). Sabitlenmiş kopya mı ham mı: `meta.use_stabilized`.
+   motion, audio, overall, person_on_camera}, best_ranges=[{in_s, out_s, why}], audio={usable, noise_floor_db, speech_detected, snr_db,
+   suggestion}, people=[{t, kind, speaking, consent_id?}], tags, notes)` (`measure.py` çıktısındaki adlarla; kamerada konuşan kişi kurgu
+   planında yalnızca çekim sesiyle kullanılır) (aynı SHA-256 → güncelleme). Sabitlenmiş kopya mı ham mı: `meta.use_stabilized`.
 4. **Kişi ve izin:** kişi tespit edilen her klip `consent_query` ile eşlenir; izinsiz/geri çekilmiş kişili klip **kullanılamaz** diye
    işaretlenir (`tags` + `notes`). Kamerada konuşan kişi varsa not edilir (S09'da yalnızca `original`/`original_clean`).
    **Konuşma dökümü (1.4.8):** kamerada konuşan kişi ya da kullanılacak konuşma sesi olan klipler **tek çağrıda** (model bir kez yüklenir):

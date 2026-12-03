@@ -52,7 +52,7 @@ Yok. Çekim tarifi kartlarının dili `ref-shooting-basics`'tedir.
    | 8 | Almaya yakın kişi neden tereddüt ediyor? (1.9.0) | 2–4 öneri + diğer: ürün gözleminden, mesajla satış kayıp nedenlerinden (`dm_summary.lost_reasons`), satış sayfası kontrolünden ve izinli yorumlardan ("görseldeki gibi mi", "kaç günde gelir", "iade olur mu", "fiyatına değer mi"). Her engelin cevabı var mı, cevabın kanıtı ne (izinli yorum, kanıtlanabilir iddia, sayfada okunan bilgi)? Kanıtı olmayan cevap yazılmaz; engel "cevap kanıtı yok" diye kalır, BOFU reklamı onu cevaplayamaz | `objections_json=[{code, text, source: user\|dm_lost_reason\|page_check\|review\|competitor, answer?, evidence?: {kind, ref}}]` |
 
    Seçenekler sabit listeden değil **o ürünün gözleminden** üretilir (ilke 12). Her cevap `onboarding_save(profile_id, "product",
-   product_id, question_key, answer, source, confirmed)`.
+   scope_id, question_key, answer, source, confirmed)` (`scope_id` = ürün kimliği).
 4. **Ekonomi (6.2):** `economics_json = {basis: "net_of_vat|gross", net_basket, variable_costs:{product, shipping, commission,
    packaging, expected_returns}, contribution?, contribution_low?, contribution_high?, confirmed: bool, source, scope_note}`.
    Aynı maliyet iki kez düşülmez; brüt marj bu kalemlerin hepsini içermiyorsa tek başına başa baş değildir. Sunucu `economics`
@@ -91,4 +91,4 @@ dosyası; tercihler gözlemlenirse `memory_add(layer="preference", …)`; devam 
 çıkınca kalan: … TL. Bu yüzden bir satış için reklama en fazla … TL harcayabiliriz; bunun üstü zarar demek. Hedefimiz bir satışı
 … TL reklam harcamasıyla almak. (Bu rakamlar <kesin | VARSAYIM (henüz teyit edilmedi) | tahmini bir aralık>.) Kimler alıyor: ….
 Hangi anlarda ihtiyaç duyuluyor: …. Kanıtlayabileceğimiz iddialar: …. Çekim için N tarif kartı hazırladım (…). Onaylıyor musun,
-düzeltmemi istediğin bir yer var mı?" → `gate_approve(...)`; onaydan sonra ürün kampanyaya hazırdır.
+düzeltmemi istediğin bir yer var mı?" → `gate_approve(session_id, profile_id, stage_run_id, output_version)`; onaydan sonra ürün kampanyaya hazırdır.

@@ -102,8 +102,7 @@ class DraftMixin:
             tmd = tp.read_text(encoding="utf-8") if tp.exists() else None
         ctx = self._draft_ctx(profile_id, stage, campaign_id, cycle_id)
         if stage == "S14" and tmd:
-            w = self._meta_text_warnings(text)
-            ctx["meta_text_warnings"] = w or []
+            ctx["meta_text_warnings"] = self._meta_text_warnings(text)  # 2.10.21: None kalır (yüklenemedi uyarısı aşağıda çalışsın)
         res = DR.check_document(text, stage, ctx, tmd)
         if stage == "S14" and tmd and ctx.get("meta_text_warnings") is None:
             res["issues"].append({"code": "meta_text", "severity": "warn", "message": "Meta reklam standartları metin taraması yüklenemedi; "
@@ -122,8 +121,9 @@ class DraftMixin:
             raise AdMemoryError("taslak denetimi .md belgeler içindir (tablo/veri dosyaları kendi araçlarıyla denetlenir)")
         res, tname = self._draft_evaluate(profile_id, stage, p, campaign_id, cycle_id)
         with self.tx():
-            prev = self.qa("SELECT id, sha256, round FROM draft_checks WHERE scope_key=? AND stage=? AND consumed_by_run_id IS NULL "
-                           "ORDER BY id", (sk, stage))
+            # 2.10.21: tur belge başına sayılır (aynı aşamanın ikinci belgesinin ilk denetimi 1. turdur, son tur değil)
+            prev = self.qa("SELECT id, sha256, round FROM draft_checks WHERE scope_key=? AND stage=? AND path=? AND consumed_by_run_id IS NULL "
+                           "ORDER BY id", (sk, stage, out["path"]))
             same = [r for r in prev if r["sha256"] == out["sha256"]]
             rnd = same[-1]["round"] if same else (max((r["round"] for r in prev), default=0) + 1)
             did = self.ex("""INSERT INTO draft_checks(profile_id,campaign_id,cycle_id,scope_key,stage,path,sha256,template,round,verdict,

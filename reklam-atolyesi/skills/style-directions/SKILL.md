@@ -85,4 +85,4 @@ planları, devam notu.
 "Videonun görünümü için üç seçenek hazırladım. A: … (renkler, yazı tipi, hareketler, ses). B: …. C: …. Kendi kontrolümde dikkatimi
 çeken nokta: …. Hangisiyle devam edelim, ya da birkaçını karıştıralım mı?" Videoların rengi eşitlendiyse: "Farklı ışıkta çekilmiş
 <n> videonun rengini örnek videoya uydurdum (önceki ve sonraki hâlleri ekte). <video> çok farklı olduğu için düzeltemedim; onu
-yeniden çekmek gerekebilir." (onaylı stil varsa: "Daha önce onayladığın görünümle mi devam edelim, yoksa yenileyelim mi?") → seçim açık ifadeyle `gate_approve(...)`.
+yeniden çekmek gerekebilir." (onaylı stil varsa: "Daha önce onayladığın görünümle mi devam edelim, yoksa yenileyelim mi?") → seçim açık ifadeyle `gate_approve(session_id, profile_id, stage_run_id, output_version, cycle_id=…)`.

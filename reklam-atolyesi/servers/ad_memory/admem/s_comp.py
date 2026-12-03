@@ -263,8 +263,11 @@ class CompMixin:
             c = self._campaign(profile_id, campaign_id)
             if c["product_id"]:
                 prod = self._product(profile_id, c["product_id"])
-                for cl in prod["provable_claims_json"] or []:
-                    provable.add((cl.get("code") or cl.get("text")) if isinstance(cl, dict) else str(cl))
+                for cl in prod["provable_claims_json"] or []:  # 2.10.21: talimattaki "claim" anahtarı da (code, text ile birlikte)
+                    if isinstance(cl, dict):
+                        provable.update(str(cl[k]) for k in ("code", "claim", "text") if cl.get(k))
+                    else:
+                        provable.add(str(cl))
         ids = []
         with self.tx():
             for ins in insights:

@@ -1,4 +1,4 @@
-# Müşteri paketi — 2.10.20
+# Müşteri paketi — 2.10.21
 
 `musteri-paketi/` müşteriye gönderilir: ilk kurulum `kur.cmd`, sonraki güncellemeler `guncelle.cmd`. Yarıda kalmış (doğrulaması
 tamamlanmamış) ilk kurulumda `kur.cmd` kayıtlı veri klasörüyle kaldığı yerden sürer (2.0.0).
@@ -17,10 +17,13 @@ Loglar otomatik gönderilmez; otomatik geri alma yapılmaz. Yedekler `backups`, 
 
 ## Yayın
 
-Dağıtım hedefi: `roklento/reklam-atolyesi` deposunun `main` dalı, sürüm **2.10.20**.
+Dağıtım hedefi: `roklento/reklam-atolyesi` deposunun `main` dalı, sürüm **2.10.21**.
 Müşteri güncelleyicisi bu depoda yayımlanan sürümü alır.
 Güncelleyici, yeni hata bildirimi kodu bulunmayan eski sürüme gelirse başarı demek yerine açıklayıcı hata verir.
 Sonraki yayınlarda plugin sürümünü artırın ve manifesti güncel tutun.
+2.10.21 migration içermez, yeni bağımlılık yok. Müşteri paketi değişmedi (ZIP yeniden gönderilmez). Müşterinin gördüğü
+değişiklik: son kontrolde bir reklam düzeltilemezse hazır olanlarla devam edilebilir; düzeltilemeyen reklam sonraki tura saklanır.
+Fikir görüşmesine geri dönüp açılışları değiştirmek artık hata vermez. Kurulum ve marka tanışmasında daha az araç hatası görülür.
 2.10.20 migration içermez, yeni bağımlılık yok. Müşteri paketi değişmedi (ZIP yeniden gönderilmez). Müşterinin gördüğü
 değişiklik: İngilizce Ads Manager'dan alınmış dosyalar okunur; Excel'de kaydedilmiş Türkçe dosyalar bozulmaz. Tutarın binlik mi ondalık
 mı olduğu anlaşılamazsa tahmin yerine bir tutar sorulur. Bir markanın dosyası başka markanın kaydına girmez; yüz ya da ses içeren dosya

@@ -70,4 +70,4 @@ sonraki tur brief taslağı, dışa aktarımlar, devam notu.
 ## Kapı mesajı
 "Bu turdan öğrendiklerimiz şunlar. Doğru çıkan tahminler: …. Yanlış çıkanlar: …. Veri yetmediği için karar veremediklerimiz: ….
 Bundan sonra hep uygulamayı önerdiğim kural: <kural ve dayanağı> (sen onaylarsan geçerli olur). Artık kullanmayacağımız eski
-kurallar: …. Bir sonraki tur için önerim: …. Onaylıyor musun?" → `gate_approve(...)`.
+kurallar: …. Bir sonraki tur için önerim: …. Onaylıyor musun?" → `gate_approve(session_id, profile_id, stage_run_id, output_version, cycle_id=…)`.

@@ -73,4 +73,4 @@ Ayrıca `c<tur>-hooks.csv`, `strategy_get`, `products.provable_claims_json` (ön
 ## Kapı mesajı
 "Çekim planı hazır: N video çekimi (önce çekilmesi gerekenler: …) ve M fotoğraf. Ürünün nasıl görüneceğini anlatan tarif kartları:
 …. Sesinin de kaydedilmesi gereken çekimler: …. Tahmini çekim süresi: …. Bu rehberi çekimi yapacak kişiye doğrudan verebilirsin.
-Onaylıyor musun, değiştirmek istediğin bir yer var mı?" → `gate_approve(...)`. Onaydan sonra kısa bir **deneme** çekimi istenir (S05).
+Onaylıyor musun, değiştirmek istediğin bir yer var mı?" → `gate_approve(session_id, profile_id, stage_run_id, output_version, cycle_id=…)`. Onaydan sonra kısa bir **deneme** çekimi istenir (S05).

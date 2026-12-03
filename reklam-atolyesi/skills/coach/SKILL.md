@@ -153,4 +153,4 @@ Girdi kopyası (hash'li), analiz JSON'u, grafikler, sürümlü koçluk raporu, `
 "Kısaca durum şu: <en fazla üç cümle>. Önerdiğim kararlar: 1) … (Bu karar için elimizdeki veri yeterli mi: …) 2) ….
 Daha büyük bütçeyle sürdürmeyi önerdiğim reklam: <reklamın adı ve gönderisi> (ya da: Şimdilik hiçbir reklamın bütçesini artırmayı
 önermiyorum, çünkü …). Meta'nın reklam ekranında senin yapman gereken N adım var; listesi aşağıda.
-Hangi kararları onaylıyorsun, hangisini değiştirelim?" → açık onayda `gate_approve(...)`.
+Hangi kararları onaylıyorsun, hangisini değiştirelim?" → açık onayda `gate_approve(session_id, profile_id, stage_run_id, output_version, cycle_id=…)`.

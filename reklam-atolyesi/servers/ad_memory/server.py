@@ -605,7 +605,7 @@ def hook_upsert(profile_id: int, concept_id: int, code: str, first_frame_type: s
 
 @mcp.tool()
 def hooks_export_csv(profile_id: int, campaign_id: int, cycle_id: int) -> dict:
-    """c<N>-hooks.csv üretir (önceki turun dosyası üzerine yazılmaz)."""
+    """c<N>-hooks.csv üretir. Hook'lar değiştiyse önceki tablo c<N>-hooks-v<n>.csv adıyla kenara alınır (üzerine yazılmaz; 2.10.21)."""
     return call(lambda s: s.hooks_export_csv(profile_id, campaign_id, cycle_id))
 
 
@@ -810,6 +810,16 @@ def creative_list(profile_id: int, campaign_id: int, cycle_id: int | None = None
 def creative_set_qc(profile_id: int, campaign_id: int, creative_ids: list[int], status: str, report_path: str | None = None) -> dict:
     """QC sonucu (passed rapor yolu ister)."""
     return call(lambda s: s.creative_set_qc(profile_id, campaign_id, creative_ids, status, report_path))
+
+
+@mcp.tool()
+def creative_to_reserve(session_id: str, profile_id: int, campaign_id: int, cycle_id: int, creative_key: str, reason: str,
+                        approval_text: str = "") -> dict:
+    """Son kontrolde düzeltilemeyen test reklamını bütün formatlarıyla yedeğe alır (2.10.21); kalan hazır reklamlarla S13 kapısı geçer.
+    Kullanıcıya hangi reklamın neden yedeğe alınacağını söyleyip sor; onay kullanıcının son mesajından alınır, S13 kapısıyla aynı "evet"
+    geçer. Yayından sonra ya da turda başka test reklamı kalmayacaksa reddedilir."""
+    return approval_call(session_id, lambda s: s.creative_to_reserve(profile_id, campaign_id, cycle_id, creative_key, reason, approval_text,
+                                                                     session_id=session_id))
 
 
 # ---------------------------------------------------------------- ücretli üretim (9.1)

@@ -27,7 +27,8 @@ Yok.
 1. `stage_start(profile_id, "S00a", scope_key="profile:<id>")`.
 2. **Yükleme öncesi izin kapısı (bölüm 10):** logo, belge, yorum ya da kişi içeren dosya istemeden **önce** kullanım amacı, alıcı
    sağlayıcı (Claude; gerekiyorsa ElevenLabs), işleme ve saklama kapsamı konuşulur. İşletmenin işleme/yurt dışı aktarım dayanağı ve
-   belgesi `brand_upsert(processing_permissions_json={basis, document_path, providers, purposes, checked_at})` ile kaydedilir.
+   belgesi `brand_upsert(processing_permissions_json={basis, document_path, providers: {elevenlabs: {basis, evidence}}, purposes,
+   checked_at})` ile kaydedilir (sağlayıcı başına dayanak ve belge; düz liste verilirse genel dayanakla eşlenir).
    Sıradan bir "onaylıyorum" bütün aktarım yükümlülüklerini karşılamaz. Dayanak yoksa kişisel veri dışarı aktarılmaz; kişisel veri
    içermeyen malzemeyle ilerlenir. Kişisel veri içerecek her gönderimde önce `processing_permission_check(profile_id, provider,
    purpose, contains_personal_data, data_kinds, session_id, files)`; izin yalnızca `files` içindeki dosyalar için geçer.
@@ -47,7 +48,7 @@ Yok.
    Hizmet ya da düzenlenen alan (sağlık, hukuk, finans, emlak, işe alım…) söylenirse `ref-legal-tr-meta` §7'deki ilgili satır okunur ve
    kullanıcıya **tek cümleyle** söylenir (ör. "konut/istihdam/finans reklamı ABD, Kanada ya da listelenen Avrupa ülkelerine gösterilirse
    Meta'da özel reklam kategorisi seçilir; Türkiye'ye gösterimde gerekmez"); kural uydurulmaz, doğrulanmamışsa öyle söylenir.
-   Her cevap `onboarding_save(profile_id, "brand", brand_id, question_key, answer, source=user|meta|inferred, confirmed)`;
+   Her cevap `onboarding_save(profile_id, "brand", scope_id, question_key, answer, source=user|meta|inferred, confirmed)` (`scope_id` = marka kimliği);
    Meta'dan önerilen ve kullanıcının onayladığı cevap `source="meta"` ile.
 4. **Saat dilimi:** hesabın saat dilimi Meta'dan (MCP) ya da kullanıcının Ads Manager bilgisinden doğrulanır →
    `brand_upsert(timezone="<IANA adı>")`. Tahmin edilmez.

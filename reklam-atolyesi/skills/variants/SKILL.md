@@ -67,7 +67,8 @@ S11 taslak kapısı geçilmiş (onaylı `ready` plan ve miks).
    final dosyadan 540 px genişlikte, font glif kapsamı dahil) ve teknik ön kontrol (`PY PR/scripts/qc/checks.py tech --video <mp4> --plan <plan>
    --expect-duration 15 --format 9x16`). Uzun render'lar arka planda; her final render süresi sistem hafızasına.
 10. **Kayıt:** her dosya `creative_register(profile_id, campaign_id, cycle_id, file_path, delivery_role, edit_plan_id, style_direction,
-    music_bpm, ai_share, features={ortak sözlük eksenleri + taxonomy_version + competitive_role}, duration_s)`. Aynı anahtar/format/kart
+    music_bpm, ai_share, features={ortak sözlük eksenleri}, duration_s)`; sözlük sürümünü ve konseptin rakip
+    rolünü sunucu kendisi yazar. Aynı anahtar/format/kart
     farklı içerikle üzerine yazılmaz; yeni revizyon açılır. Kullanılan varlıklar `asset_mark_used(profile_id, asset_id, creative_key, role)`
     (açılış karesi rolü dahil).
 11. `stage_complete(profile_id, "S12", outputs=[{path: out/ teslim listesi md}, …], summary, campaign_id, cycle_id)` → S13.

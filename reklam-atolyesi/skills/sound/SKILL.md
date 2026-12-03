@@ -82,5 +82,5 @@ miksli taslak, dinleme notu (`analysis/c<tur>-dinleme.md`: kim dinledi, hangi do
 "Videonun taslağı hazır: <reklam fikri ve açılışı>, M saniye. Seslendirme: <kimin sesi>, müzik: <ad>, ses efekti: <n> tane. Kendi
 değerlendirmemde en zayıf bulduğum yön: <yön ve puanı>. Sesin yüksekliğini Meta'nın önerdiği seviyeye ayarladım. Telefon
 hoparlöründe deneme: <sonuç | bunu senin telefonunda dinlemen gerekiyor>. Ses efektleri için şu saniyeleri dinle: <saniyeler>.
-Taslağı beğendiğin örnek reklamlarla yan yana izle. Bu taslağı onaylıyor musun, değiştirmek istediğin bir yer var mı?" → açık onayda `gate_approve(...)`.
+Taslağı beğendiğin örnek reklamlarla yan yana izle. Bu taslağı onaylıyor musun, değiştirmek istediğin bir yer var mı?" → açık onayda `gate_approve(session_id, profile_id, stage_run_id, output_version, cycle_id=…)`.
 Ölçülen ses değerleri (-14,0 LUFS / -1,2 dBTP gibi) taslak belgesinde ve kontrol raporunda kalır; kullanıcı mesajında sayı verilmez.

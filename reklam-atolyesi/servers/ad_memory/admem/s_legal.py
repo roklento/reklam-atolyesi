@@ -6,6 +6,23 @@ from typing import Any
 
 from .util import AdMemoryError, jdump, jload, now_iso, sha256_file, tr_fold
 
+def normalize_permissions(perms: Any) -> dict:
+    """İşletmenin aktarım dayanağı (brands.processing_permissions_json) tek biçimde: {basis, document_path, purposes, checked_at,
+    providers: {sağlayıcı: {basis, evidence}}}. 2.10.21: talimattaki düz biçim (providers: ["elevenlabs"]) de kabul edilir; listedeki
+    her sağlayıcı genel dayanak (basis) ve belgeyle (document_path) eşlenir. Önceden düz biçim izin denetimini çökertiyordu."""
+    if isinstance(perms, str):
+        perms = jload(perms, {}) or {}
+    if not isinstance(perms, dict):
+        return {}
+    prov = perms.get("providers")
+    if isinstance(prov, (list, tuple)):
+        base = {"basis": perms.get("basis"), "evidence": perms.get("evidence") or perms.get("document_path")}
+        perms = {**perms, "providers": {str(p): dict(base) for p in prov if isinstance(p, str) and p.strip()}}
+    elif not isinstance(prov, dict):
+        perms = {**perms, "providers": {}}
+    return perms
+
+
 # processing_permission_check data_kinds: kişiye ait veri türleri (Türkçe harfler katlanmış; 2.10.20)
 PERSON_DATA_KINDS = frozenset({"face", "voice", "person", "yuz", "ses", "kisi", "insan"})
 
@@ -170,9 +187,7 @@ class LegalMixin:
             raise AdMemoryError("kişisel veri içeren gönderimde izin dosyaya bağlanır: gönderilecek dosyaları files ile verin "
                                 "(başka bir dosya bu izinle gönderilemez)")
         brand = self.q1("SELECT processing_permissions_json FROM brands WHERE id=?", (bid,))
-        perms = brand["processing_permissions_json"] or {}
-        if isinstance(perms, str):
-            perms = jload(perms, {}) or {}
+        perms = normalize_permissions(brand["processing_permissions_json"])
         reasons: list[str] = []
         allowed = True
         # 2.10.20: data_kinds artık okunur. Yüz, ses ya da tanınabilir kişi içeren gönderim kişisel veridir ve en az bir kişi izni

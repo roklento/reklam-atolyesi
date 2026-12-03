@@ -184,4 +184,4 @@ Sahne ses kararları (`decisions`), `audio/{vo,user_vo,music,sfx}/`, `*.words.js
 Kullanacağımız malzemeler: seslendirme <kimin sesi, hangi kayıt>, müzik <seçenek>, ses efektleri <liste>, yapay zekâyla hazırlanacak
 kısımlar <neler, onaylandı mı>. Bu turda ücretli araçlar için harcanan: … kredi (onayladığın tahmin …; şu ana kadar harcanan …).
 Onaylıyor musun, değiştirmek istediğin bir yer var mı?"
-→ `gate_approve(...)`. S10 yeni sahne ekler ya da ses seçimini değiştirirse yalnızca etkilenen sahnenin kararı yeniden sorulur.
+→ `gate_approve(session_id, profile_id, stage_run_id, output_version, cycle_id=…)`. S10 yeni sahne ekler ya da ses seçimini değiştirirse yalnızca etkilenen sahnenin kararı yeniden sorulur.

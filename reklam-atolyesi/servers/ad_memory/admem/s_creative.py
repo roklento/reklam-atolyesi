@@ -16,12 +16,28 @@ from .util import AdMemoryError, atomic_write, jdump, jload, now_iso, parse_iso,
 CONCEPT_SOURCES = ("evidence", "direction", "general", "product", "brand_doc", "competitor")
 DECISIONS = ("accepted", "merged", "rejected", "deferred")
 ROLES = ("proven", "gap", "counter", "free")
+# features içinde eksen olmayan, sunucunun kendisi yazdığı alanlar: verilirse yok sayılır (2.10.21; önceden "bilinmeyen eksen" hatası)
+FEATURE_META_KEYS = frozenset({"taxonomy_version", "competitive_role"})
 
 
 def _known(v: Any) -> set[str]:
     """Sözlük değer(ler)inin bilinen kısmı: boş ve 'unknown' fark sayılmaz (4.7, bölüm 10 ile aynı ilke)."""
     vals = v if isinstance(v, (list, tuple, set)) else [v]
     return {str(x).strip() for x in vals if x is not None and str(x).strip() and str(x).strip() != "unknown"}
+
+
+def _speaking_person(row: dict) -> bool:
+    """Klipte kamerada konuşan kişi var mı (kurgu planı denetimi: bu sahnede yalnızca çekim sesi). 2.10.21: measure.py konuşmayı
+    audio.speech_detected, kamerada kişiyi score.person_on_camera alanına yazar; analyze talimatı ayrıca people[].speaking ve kısa
+    audio.speech adını kullanır. Önceden yalnızca ikisi birden audio içinde aranıyordu ve sonuç hiç doğru çıkmıyordu."""
+    def obj(v):
+        return v if isinstance(v, (dict, list)) else jload(v, None)
+    audio, score, people = obj(row.get("audio_json")) or {}, obj(row.get("score_json")) or {}, obj(row.get("people_json")) or []
+    if any(isinstance(p, dict) and p.get("speaking") for p in people):
+        return True
+    speech = audio.get("speech_detected", audio.get("speech")) if isinstance(audio, dict) else None
+    on_cam = (audio.get("person_on_camera") if isinstance(audio, dict) else None) or (score.get("person_on_camera") if isinstance(score, dict) else None)
+    return bool(speech and on_cam)
 
 
 class CreativeMixin:
@@ -34,6 +50,8 @@ class CreativeMixin:
         prof_axes = tax["profile_axes"]
         out = {}
         for axis, val in features.items():
+            if axis in FEATURE_META_KEYS:  # 2.10.21: sözlük ekseni değil; sunucu sözlük sürümünü ve konseptin rolünü kendisi yazar
+                continue
             vals = val if isinstance(val, list) else [val]
             for v in vals:
                 if v == "unknown":
@@ -234,10 +252,21 @@ class CreativeMixin:
                 w.writerow([r["concept"], r["hook"], r["duration_s"], fmt, "var" if r["vo"] else "yok", r["first_frame_type"],
                             r["first_frame_desc"], r["first_motion"], r["first_sound"], r["text"], "yedek" if r["reserve"] else "test"])
         path = self.campaign_dir(profile_id, campaign_id) / f"c{cy['cycle']}-hooks.csv"
+        body = buf.getvalue()
+        previous = None
         if path.exists():
-            raise AdMemoryError(f"{path.name} zaten var; önceki dosyanın üzerine yazılmaz (sürüm adıyla yeniden üretin)")
-        sha = atomic_write(path, buf.getvalue(), overwrite=False)
-        return {"path": str(path), "sha256": sha, "rows": len(rows)}
+            # 2.10.21: S03'e geri dönülüp hook'lar değişince tablo yeniden üretilebilir. Önceki dosyanın üzerine yazılmaz, sürüm adıyla
+            # kenara alınır (c1-hooks-v1.csv, v2…); güncel tablo her zaman aynı adda kalır (sonraki aşamalar onu okur). İçerik aynıysa
+            # hiçbir şey değişmez. Önceden ikinci üretim kalıcı hata veriyordu.
+            if path.read_bytes() == body.encode("utf-8"):
+                return {"path": str(path), "sha256": sha256_file(path), "rows": len(rows), "unchanged": True}
+            n = 1
+            while (path.parent / f"c{cy['cycle']}-hooks-v{n}.csv").exists():
+                n += 1
+            previous = path.parent / f"c{cy['cycle']}-hooks-v{n}.csv"
+            os.replace(path, previous)
+        sha = atomic_write(path, body, overwrite=False)
+        return {"path": str(path), "sha256": sha, "rows": len(rows), **({"previous": str(previous)} if previous else {})}
 
     # --- S03 test portföyü: farklı alıcı, tek açılış (4.3, 4.7; 1.4.5) --------------------------
     def concept_diversity_check(self, profile_id: int, campaign_id: int, cycle_id: int) -> dict:
@@ -429,9 +458,7 @@ class CreativeMixin:
                     row = self.q1("SELECT * FROM assets WHERE id=? AND profile_id=?", (int(aid), profile_id)) if aid else \
                         self.q1("SELECT * FROM assets WHERE profile_id=? AND (shot_no=? OR path LIKE ?)", (profile_id, a, f"%{a}%"))
                     if row:
-                        audio = row["audio_json"] if isinstance(row["audio_json"], dict) else jload(row["audio_json"], {}) or {}
-                        index[a] = {"id": row["id"], "kind": row["kind"], "path": row["path"],
-                                    "speaking_person": bool(audio.get("speech_detected") and audio.get("person_on_camera"))}
+                        index[a] = {"id": row["id"], "kind": row["kind"], "path": row["path"], "speaking_person": _speaking_person(row)}
                     else:
                         index[a] = {"missing": True}
         return style, index
@@ -823,6 +850,40 @@ class CreativeMixin:
             for cid in creative_ids:
                 n += self.ex("UPDATE creatives SET qc_status=? WHERE id=? AND campaign_id=?", (status, int(cid), campaign_id)).rowcount
         return {"updated": n, "status": status, "report": report_path}
+
+    def creative_to_reserve(self, profile_id: int, campaign_id: int, cycle_id: int, creative_key: str, reason: str,
+                            approval_text: str = "", session_id: str | None = None) -> dict:
+        """2.10.21: son kontrolde düzeltilemeyen bir test reklamını (bütün formatlarıyla) yedeğe alır; kalan hazır reklamlarla S13 kapısı
+        geçilebilir. Önceden son kontrol mesajı "hazır olanlarla devam edelim mi?" diye soruyor ama sunucu tek kalan reklamda kapıyı
+        kilitliyordu ve rolü değiştiren bir araç yoktu. Onay kullanıcının kendi mesajından alınır; S13 kapısıyla aynı "evet" geçer
+        (aynı grup). Yayından sonra ya da turda başka test reklamı kalmayacaksa yapılmaz."""
+        c = self._campaign(profile_id, campaign_id)
+        cy = self._cycle(profile_id, cycle_id, campaign_id)
+        if cy["launched_at"]:
+            raise AdMemoryError("tur yayına alındı; yayından sonra reklamın rolü değişmez")
+        if not (reason and reason.strip()):
+            raise AdMemoryError("yedeğe alma nedeni (reason) yazılmalı (ör. son kontrolde düzeltilemeyen sorun)")
+        rows = self.qa("SELECT id FROM creatives WHERE cycle_id=? AND creative_key=? AND delivery_role='test'", (cy["id"], creative_key))
+        if not rows:
+            raise AdMemoryError(f"bu turda {creative_key} anahtarlı test reklamı yok")
+        left = self.q1("SELECT COUNT(DISTINCT creative_key) AS n FROM creatives WHERE cycle_id=? AND delivery_role='test' AND creative_key!=?",
+                       (cy["id"], creative_key))["n"]
+        if not left:
+            raise AdMemoryError("turda başka test reklamı kalmıyor; bu reklam düzeltilmeli ya da tur yeniden planlanmalı")
+        if not session_id and not (approval_text and approval_text.strip()):
+            raise AdMemoryError("yedeğe alma kullanıcının açık onayını ister")
+        run = self.q1("SELECT finished_at FROM stage_runs WHERE cycle_id=? AND stage='S13' AND status='done' ORDER BY output_version DESC LIMIT 1",
+                      (cy["id"],))
+        approval_text = self._user_approval(session_id, approval_text, run["finished_at"] if run else None, profile_id=profile_id,
+                                            group=f"qc:{cy['id']}")
+        with self.tx():
+            for r in rows:
+                self.ex("UPDATE creatives SET delivery_role='reserve' WHERE id=?", (r["id"],))
+            self._decision_insert(profile_id, c["id"], cy["id"], None, None, "S13", "rol", f"reserve:{creative_key}",
+                                  f"{reason.strip()} — kullanıcı: «{approval_text.strip()}»", "user")
+        return {"creative_key": creative_key, "moved": len(rows), "test_left": left,
+                "note": "Yedeğe alınan reklam bu turda yayınlanmaz; sonraki turda düzeltilip denenebilir. Birincil hipotezin karşılaştırma "
+                        "çiftindeyse bu turda o karşılaştırma yapılamaz: kullanıcıya söyle."}
 
     # --- ücretli üretim (9.1) --------------------------------------------------------
     def generation_hash(self, tool_name: str, params: dict, input_file_hashes: dict | None = None) -> dict:

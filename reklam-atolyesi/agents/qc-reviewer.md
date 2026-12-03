@@ -28,5 +28,5 @@ Python yolu. Üretim gerekçesi, sohbet özeti ya da "bu iyi oldu" yorumu **iste
    `human_check_required` olarak işaretle. Dosyayı gerçekten dinleyemiyorsan ses maddeleri insan kontrolüdür.
 
 **Çıktı:** `<campaign_dir>/reports/qc/<creative_id>.json` (geçici ad → atomik): `{creative_id, verdict: passed|failed|pending, technical:{…},
-visual:[…], legal:[…], human_check_required:[…], fixes:[{madde, öneri}]}` ve 3–5 satırlık özet. Veritabanına yazmazsın (QC durumu ana
+visual:[…], legal:[…], human_check_required:[…], fixes:["<madde>: <öneri>", …]}` ve 3–5 satırlık özet. Veritabanına yazmazsın (QC durumu ana
 oturumda `creative_set_qc`). Kullanıcıya soru sormazsın.

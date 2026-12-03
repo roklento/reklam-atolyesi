@@ -289,6 +289,9 @@ class BaseStore:
         bad = set(fields) - allowed
         if bad:
             raise AdMemoryError(f"brand_upsert alanı desteklenmiyor: {', '.join(sorted(bad))}")
+        if fields.get("processing_permissions_json") is not None:  # 2.10.21: düz biçim sağlayıcı sözlüğüne çevrilir (s_legal)
+            from .s_legal import normalize_permissions
+            fields["processing_permissions_json"] = normalize_permissions(fields["processing_permissions_json"])
         for k in ("avoid_list", "processing_permissions_json"):
             if k in fields and not isinstance(fields[k], (str, type(None))):
                 fields[k] = jdump(fields[k])

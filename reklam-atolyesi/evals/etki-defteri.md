@@ -190,6 +190,23 @@ satırları. *Güven:* orta (birim testi; saha verisi yok).
 **Ders:** *Ne zaman:* bir denetim dış bir aracın çıktısını okuyorsa. *Ne yap:* araç başarısız olursa ya da beklenen satır gelmezse
 sonucu "temiz" değil "ölçülemedi" say. *Dayanak:* bu sürümün siyah kare/donma ve sarsıntı satırları. *Güven:* orta.
 
+## 2.10.21 (2026-12-03): talimat ile sunucu uyumu
+
+**Değişiklikler**
+
+| Bileşen | Tür | Etkilenen vaka / hücre | Gerekçe | Gözlenen fark | Harcama farkı | Karar |
+|---|---|---|---|---|---|---|
+| `admem/s_legal.py` (`normalize_permissions`), `s_base.py` (`brand_upsert`), `skills/brand-onboarding` | işleyiş (talimat ↔ sunucu) | her profil × S00a, kişisel veri gönderimi | 2.10.18 dış denetimi Y-01: talimattaki düz sağlayıcı listesi izin denetimini çökertiyordu | Düz liste sözlüğe çevriliyor; eski kayıt okunuyor; listede olmayan sağlayıcı ret | yok | yardım etti (test) |
+| `admem/s_comp.py` (`competitive_insights_save`), `s_creative.py` (`_validate_features`, `hooks_export_csv`, `_speaking_person`), `skills/analyze`, `compose`, `variants`, `product-onboarding` | işleyiş | her kampanya × S00c, S01b, S03, S06, S10, S12 | Aynı denetim Y-01: iddia anahtarı, sözlük üst bilgisi, ikinci hook tablosu, konuşan kişi alanları ve vuruş listesi talimatta farklı yazılıydı | Talimattaki biçimlerle araçlar hatasız; hook tablosu yeniden üretiliyor, önceki tablo duruyor; konuşan kişi measure.py alanlarıyla tanınıyor | yok | yardım etti (test) |
+| 11 skill (`gate_approve` örneği), `tests/test_v21021_talimat_sunucu.py` (sözleşme testi) | işleyiş (geri gelme önlemi) | bütün kapılar | Aynı denetim: 11 talimatta onay çağrısında session_id yazılmamıştı; benzer kaymayı yakalayan bir denetim yoktu | 100'den çok örnek çağrı sunucu parametreleriyle karşılaştırılıyor; eski metinlerde 17 sorun buldu, şimdi 0 | yok | yardım etti (test) |
+| `admem/s_draft.py` (`draft_check`, `_draft_evaluate`) | işleyiş (K10) | iki belgeli aşamalar (S03, S17), S14 | Aynı denetim O-01: ikinci belgenin ilk denetimi son tur sayılıyordu; Meta metin taraması yüklenemeyince uyarı eklenmiyordu | İkinci belge 1. tur; tarama yüklenemezse uyarı var | yok | yardım etti (test) |
+| `admem/s_creative.py` (`creative_to_reserve`), `s_stage.py` (S13 onay grubu), `server.py`, `skills/qc`, `agents/qc-reviewer.md`, `workflows/qc-review.js`, `render-variants.js` | işleyiş (S13) | birden çok reklam deneyen herkes | Aynı denetim O-05: kapı mesajı "hazır olanlarla devam" önerirken tek kalan reklam kapıyı kilitliyordu; rol değiştiren araç yoktu; düzeltme listesi biçimi iki yerde farklıydı | Kalan reklam yedeğe alınınca aynı "evet" kapıyı geçiyor; ret ve son test reklamı reddediliyor | yok | ölçülecek (S13'te kilitlenen tur sayısı) |
+
+**Sahada:** henüz yok.
+
+**Ders:** *Ne zaman:* bir talimat bir araç çağrısını örnekliyorsa. *Ne yap:* örneği sunucunun gerçek imzasıyla otomatik karşılaştır;
+elle eşleme zamanla kayar. *Dayanak:* bu sürümün sözleşme testi (eski metinlerde 17 sorun). *Güven:* yüksek.
+
 ## 2.10.20 (2026-12-03): veri içe aktarma ve markalar arası sınır
 
 **Değişiklikler**
