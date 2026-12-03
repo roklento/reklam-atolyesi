@@ -1,4 +1,4 @@
-# Reklam Atölyesi (reklam-atolyesi) · 2.10.22
+# Reklam Atölyesi (reklam-atolyesi) · 2.10.23
 
 Meta video reklamlarını **rakip analiziyle stratejiden yayın paketine** kadar üreten, yayındaki reklamları matematikle okuyup koçluk
 yapan ve her turda öğrenen bir Claude Code plugin'i. Marka, reklam hesabı ve ürünler **profil verisidir**; plugin kodu markadan bağımsızdır.
@@ -97,6 +97,15 @@ Kaynak: https://code.claude.com/docs/en/hooks#posttoolusefailure
 Python/Claude başlayamıyorsa hook çalışamaz; kullanıcı ekrandaki hatayı iletir. Arka plan log izleyicisi yoktur.
 
 ## Sürüm notları
+**2.10.23** — yazı tipi ve sahne önbelleği (2.10.22 sonrası doğrulama)
+- Migration yok, yeni bağımlılık yok. **Müşteri paketi değişti (ZIP yeniden gönderilir; 2.10.22 ZIP'i yerine bu gönderilir).**
+- **Önbellek:** `scene_cache.lock_versions` `@fontsource/*` paket sürümlerini de taşır; aynı yazı tipi paketi güncellenirse eski sahne
+  yeniden kullanılmaz. İlk render'da sahneler bir kez yeniden çizilir.
+- **Güncelleyici:** `guncelle.ps1` video parçalarını yeniden kurarken (`npm ci`) markanın sonradan kurduğu `@fontsource/<ad>`
+  paketlerini önce okur, sonra aynı sürümle yeniden kurar; önceden siliniyor, eski kampanyanın videosu yazı tipini bulamıyordu.
+- Doğrulandı, değişiklik gerekmedi: vuruş dosyası çizimi değiştirmez (vuruşlar planda); `UserPromptExpansion` girdisindeki `prompt`
+  kullanıcının yazdığı satırdır (resmi belge), navigator buna göre çalışıyor.
+
 **2.10.22** — kurgu, izin geri çekme, yardımcı betikler ve kurulum (2.10.18 dış denetimi Y-02, Y-03, Y-07, O-02, O-03, O-04, O-06, O-07, D-02)
 - Migration yok, yeni bağımlılık yok. **Müşteri paketi değişti (ZIP yeniden gönderilir):** `kur.ps1` ve `guncelle.ps1` en az Claude Code
   2.1.295 ister (hook'ların `onFailure` ayarı bu sürümü ister); güncelleyici de sürümü denetler ve gerekirse günceller; boş damga dosyası

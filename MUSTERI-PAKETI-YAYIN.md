@@ -1,4 +1,4 @@
-# Müşteri paketi — 2.10.22
+# Müşteri paketi — 2.10.23
 
 `musteri-paketi/` müşteriye gönderilir: ilk kurulum `kur.cmd`, sonraki güncellemeler `guncelle.cmd`. Yarıda kalmış (doğrulaması
 tamamlanmamış) ilk kurulumda `kur.cmd` kayıtlı veri klasörüyle kaldığı yerden sürer (2.0.0).
@@ -17,10 +17,13 @@ Loglar otomatik gönderilmez; otomatik geri alma yapılmaz. Yedekler `backups`, 
 
 ## Yayın
 
-Dağıtım hedefi: `roklento/reklam-atolyesi` deposunun `main` dalı, sürüm **2.10.22**.
+Dağıtım hedefi: `roklento/reklam-atolyesi` deposunun `main` dalı, sürüm **2.10.23**.
 Müşteri güncelleyicisi bu depoda yayımlanan sürümü alır.
 Güncelleyici, yeni hata bildirimi kodu bulunmayan eski sürüme gelirse başarı demek yerine açıklayıcı hata verir.
 Sonraki yayınlarda plugin sürümünü artırın ve manifesti güncel tutun.
+2.10.23 migration içermez, yeni bağımlılık yok. **Müşteri paketi değişti: ZIP yeniden gönderilir** (2.10.22 ZIP'i henüz
+gönderilmediyse yalnızca bu gönderilir). Müşterinin gördüğü değişiklik: güncelleme, markaya özel kurulan yazı tiplerini silmez; yazı tipi
+güncellenince video yeni yazı tipiyle yeniden hazırlanır.
 2.10.22 migration içermez, yeni bağımlılık yok. **Müşteri paketi değişti: ZIP yeniden gönderilir.** `kur.ps1` ve `guncelle.ps1`
 en az Claude Code 2.1.295 ister; eski ZIP'teki güncelleyici bu denetimi yapmaz. Müşterinin gördüğü değişiklik: Claude Code eskiyse
 kurulum ve güncelleme önce onu günceller. Videoda sahne geçişleri boşluğa açılmaz. "Yapay zekâyla hazırlandı" gibi açıklama yazısı

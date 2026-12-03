@@ -70,7 +70,7 @@ def test_failure_notification_scope_and_redaction(data_dir):
 
 
 @pytest.mark.skipif(os.name != 'nt', reason='Windows müşteri paketi')
-@pytest.mark.parametrize('mode', ['same', 'changed', 'update-fails', 'deps-fail', 'missing', 'no-backup', 'old-claude', 'empty-stamp'])
+@pytest.mark.parametrize('mode', ['same', 'changed', 'update-fails', 'deps-fail', 'missing', 'no-backup', 'old-claude', 'empty-stamp', 'brand-font'])
 def test_windows_updater_flow(tmp_path, mode):
     """Gerçek PS 5.1 kontrol akışı; dış servis/kurulum çağrıları sahte, müşteri verisine erişim yok."""
     dd = tmp_path / 'müşteri veri'
@@ -87,6 +87,10 @@ def test_windows_updater_flow(tmp_path, mode):
     (dd / '.venv/Scripts/python.exe').touch()
     (dd / '.node/node_modules/remotion').mkdir(parents=True)
     (dd / '.node/.kilit-sha256').write_text(hashlib.sha256(b'node').hexdigest().upper())
+    if mode == 'brand-font':
+        # 2.10.23: markanın sonradan kurduğu yazı tipi; şablon paket listesinde yok
+        (dd / '.node/package.json').write_text(json.dumps({'dependencies': {'@fontsource/marka-yazi': '5.1.0', 'remotion': '4.0.0'}}))
+        (new / 'templates/remotion/package-lock.json').write_text('new node')
     if mode == 'empty-stamp':
         (dd / '.guncelleme-python-sha256').write_text('')  # 2.10.22: boş damga dosyası hata vermez
     if mode in ('changed', 'deps-fail'):
@@ -134,7 +138,7 @@ function Invoke-Adim([string]$exe, [string[]]$argv) {
     result = subprocess.run(['powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', str(test_script)],
                             capture_output=True, timeout=30, env=env)
     output = result.stdout.decode('utf-8', errors='replace') + result.stderr.decode('utf-8', errors='replace')
-    assert result.returncode == (0 if mode in ('same', 'changed', 'empty-stamp') else 1), output
+    assert result.returncode == (0 if mode in ('same', 'changed', 'empty-stamp', 'brand-font') else 1), output
     entries = [json.loads(s) for s in calls.read_text(encoding='utf-8-sig').splitlines()] if calls.exists() else []
     # Geçici klasör yolu (Windows'ta ".../pytest-of-<kullanıcı>/...") komut sanılmasın: yalnızca çağrılan komutlar aranır.
     tmp_json = json.dumps(str(tmp_path))[1:-1]
@@ -157,8 +161,10 @@ function Invoke-Adim([string]$exe, [string[]]$argv) {
     assert entries[1]['argv'] == ['plugin', 'marketplace', 'update', 'reklam-atolyesi']
     assert entries[2]['argv'] == ['plugin', 'update', 'reklam-atolyesi@reklam-atolyesi', '--scope', 'user']
     assert any(e['exe'] == 'uv' for e in entries) == (mode in ('changed', 'deps-fail'))
-    assert any(e['exe'] == 'npm.cmd' for e in entries) == (mode == 'changed')
-    assert any('finish' in e['argv'] for e in entries) == (mode in ('same', 'changed', 'empty-stamp'))
+    assert any(e['exe'] == 'npm.cmd' for e in entries) == (mode in ('changed', 'brand-font'))
+    reinstall = [e['argv'] for e in entries if e['exe'] == 'npm.cmd' and 'install' in e['argv']]
+    assert reinstall == ([['install', '--no-audit', '--no-fund', '@fontsource/marka-yazi@5.1.0']] if mode == 'brand-font' else [])
+    assert any('finish' in e['argv'] for e in entries) == (mode in ('same', 'changed', 'empty-stamp', 'brand-font'))
     assert list((dd / 'logs').glob('reklam-atolyesi-guncelleme-*.log'))
     if mode in ('update-fails', 'deps-fail'):
         assert 'geliştiriciye gönderin' in output
