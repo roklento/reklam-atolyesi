@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from . import naming
-from .util import AdMemoryError, atomic_write, canonical_json, jdump, jload, now_iso, parse_iso, sha256_text
+from .util import AdMemoryError, atomic_write, canonical_json, decode_import, jdump, jload, now_iso, parse_iso, sha256_text
 
 CONTEXT_DEF_KEYS = ("account_id", "timezone", "currency", "result_definition", "metric_definitions",
                     "attribution_window", "action_report_time")
@@ -61,6 +61,18 @@ def _num(v: Any, decimal: str | None = None) -> float | None:
         return None
 
 
+# 2.10.20: sütun adındaki para birimi yalnızca büyük harfli üç harflik koddur ("Amount spent (TRY)"). "CTR (all)" gibi küçük harfli
+# açıklama ya da kısaltma para birimi sayılmaz (önceden "all" para birimi okunup İngilizce arayüzden alınmış her döküm reddediliyordu).
+_NOT_CURRENCY = frozenset({"CTR", "CPM", "CPC", "CPA", "CPV", "ROI", "URL", "API"})
+
+
+def _currency_in_header(h: str | None):
+    for m in re.finditer(r"\(([A-Z]{3})\)", h or ""):
+        if m.group(1) not in _NOT_CURRENCY:
+            return m
+    return None
+
+
 _GROUPED = re.compile(r"\d{1,3}(?:([.,])\d{3})(?:\1\d{3})*")
 MONEY_COLS = ("spend", "cpm", "cost_per_video_view", "revenue", "ctr_link", "frequency", "avg_watch_s")
 
@@ -88,16 +100,34 @@ def _count(v: Any, decimal: str | None, strict: bool) -> int | None:
     return int(round(f))
 
 
-def detect_decimal(values: list[str]) -> str:
+def detect_decimal(values: list[str], strict: bool = False, delimiter: str | None = None) -> str | None:
     """Dosya için ondalık ayırıcı: iki ayırıcı birlikteyse sondaki; yoksa 1-2 haneli kesir; yoksa 3 haneli grup binliktir
-    ("1,250" → İngilizce 1250, "1.250" → Türkçe 1250)."""
-    vals = [str(v).strip() for v in values if v]
+    ("1,250" → İngilizce 1250, "1.250" → Türkçe 1250).
+    2.10.20: değerin yanındaki para birimi ya da işaret ("12.50 USD", "₺1.250,00") ayıklanarak bakılır; tam kısmı 0 olan ("0.045") ya da
+    4+ haneli kesir ondalıktır; aynı ayırıcı iki kez gruplanmışsa ("1.250.000") binliktir. Elde yalnızca tek 3 haneli grup varsa
+    ("1.250": 1,25 mi 1250 mi?) dosyanın sütun ayırıcısı yerel ayarı gösterir: virgülle ayrılmış dosya İngilizce (ondalık nokta),
+    noktalı virgülle ayrılmış dosya Türkçe (ondalık virgül) ayardır. İkisi çelişirse ya da ayırıcı bilinmiyorsa strict iken tahmin
+    edilmez, None döner; çağıran kullanıcıya sorar."""
+    vals = [re.sub(r"[^\d,.]", "", str(v)) for v in values if v]
+    vals = [v.strip(",.") for v in vals if v]
     for v in vals:
         if "," in v and "." in v:
             return "," if v.rfind(",") > v.rfind(".") else "."
-    for rx, d in ((r"\d,\d{1,2}$", ","), (r"\d\.\d{1,2}$", "."), (r"\d,\d{3}$", "."), (r"\d\.\d{3}$", ",")):
+    for v in vals:
+        m = re.search(r"\d([.,])\d{3}\1\d{3}", v)
+        if m:
+            return "." if m.group(1) == "," else ","
+    for rx, d in ((r"\d,\d{1,2}$", ","), (r"\d\.\d{1,2}$", ".")):
         if any(re.search(rx, v) for v in vals):
             return d
+    for v in vals:
+        m = re.fullmatch(r"0([.,])\d+|\d+([.,])\d{4,}", v)
+        if m:
+            return m.group(1) or m.group(2)
+    hint = {",": ".", ";": ","}.get(delimiter or "")
+    for rx, d in ((r"\d,\d{3}$", "."), (r"\d\.\d{3}$", ",")):
+        if any(re.search(rx, v) for v in vals):
+            return d if (hint == d or not strict) else None
     return ","
 
 
@@ -402,18 +432,8 @@ class MetaMixin:
             raise AdMemoryError(f"CSV bulunamadı: {p}")
         # 2.10.11: başka bir markanın klasöründeki döküm bu markaya alınmaz (ajans: iki marka aynı bilgisayarda). Genel klasörler
         # (İndirilenler, Masaüstü) ve bu markanın kendi klasörü serbest.
-        profiles_root = (self.data_dir / "profiles").resolve()
-        rp = p.resolve()
-        if rp.is_relative_to(profiles_root) and not rp.is_relative_to(self.profile_dir(profile_id).resolve()):
-            raise AdMemoryError(f"Bu CSV başka bir markanın klasöründe ({rp.parent}). Hiçbir satır yazılmadı. Doğru markayı seç ya da "
-                                "dosyayı bu markanın klasöründen veya İndirilenler gibi genel bir klasörden ver")
-        raw = p.read_bytes()
-        for enc in ("utf-8-sig", "utf-16", "cp1254", "latin-1"):
-            try:
-                text = raw.decode(enc)
-                break
-            except UnicodeDecodeError:
-                continue
+        self._assert_not_other_profile(profile_id, p, "CSV")  # 2.10.20: ortak yardımcı
+        text, _enc = decode_import(p.read_bytes())  # 2.10.20: UTF-16 yalnız BOM ile (cp1254 dosya bozuk okunmasın); sipariş dosyasıyla aynı okuyucu
         sample = text[:4096]
         delim = ";" if sample.count(";") > sample.count(",") else ("\t" if sample.count("\t") > sample.count(",") else ",")
         reader = csv.DictReader(io.StringIO(text), delimiter=delim)
@@ -436,8 +456,8 @@ class MetaMixin:
         end_col = next((h for h in headers if h and h.strip().lower() in END_HEADERS), None)
         cur = ((measurement_context or {}).get("currency") or "").upper()
         for h in headers:
-            m = re.search(r"\(([A-Za-z]{3})\)", h or "")
-            if m and cur and m.group(1).upper() != cur:
+            m = _currency_in_header(h)
+            if m and cur and m.group(1) != cur:
                 raise AdMemoryError(f"CSV'deki '{h}' sütunu {m.group(1).upper()} para biriminde, ölçüm bağlamı {cur}. Hiçbir satır yazılmadı. "
                                     "Reklam hesabının para birimiyle alınmış dökümü verin ya da bağlamın para birimini düzeltin")
         breakdown = [h for h in headers if h and h.strip().lower() in BREAKDOWN_HEADERS]
@@ -465,7 +485,12 @@ class MetaMixin:
             rows.append(row)
         # 2.10.13: ondalık ayırıcı yalnızca para/oran sütunlarından tahmin edilir (sayım sütunları ayrı okunur, _count); harcama tam
         # sayıysa diğer para sütunları ipucu verir
-        dec = (measurement_context or {}).get("csv_decimal") or detect_decimal([r.get(k) for r in rows[:200] for k in MONEY_COLS if r.get(k)])
+        dec = (measurement_context or {}).get("csv_decimal") or detect_decimal([r.get(k) for r in rows[:200] for k in MONEY_COLS if r.get(k)],
+                                                                                strict=True, delimiter=delim)
+        if dec not in (",", "."):  # 2.10.20: yalnızca "1.250" gibi değerler varsa ayırıcı tahmin edilmez
+            raise AdMemoryError("CSV'deki tutarlarda ondalık ayırıcı belirsiz (ör. 1.250: bin iki yüz elli mi, bir virgül yirmi beş mi?). "
+                                "Hiçbir satır yazılmadı. Ads Manager'daki harcamaya bakıp measurement_context.csv_decimal=',' (Türkçe: "
+                                "1.250,50) ya da '.' (İngilizce: 1,250.50) ile yeniden çağırın")
         order = (measurement_context or {}).get("csv_date_order")
         if order not in (None, "dmy", "mdy"):
             raise AdMemoryError("csv_date_order: dmy | mdy")

@@ -751,6 +751,7 @@ class CreativeMixin:
             p = self.data_dir / p
         if not p.exists():
             raise AdMemoryError(f"dosya yok: {p}")
+        self._assert_not_other_profile(profile_id, p, "kreatif dosyası")  # 2.10.20
         if edit_plan_id is not None:
             errs = self._plan_consent_errors(profile_id, edit_plan_id)
             if errs:
@@ -967,6 +968,7 @@ class CreativeMixin:
                 op = self.data_dir / op
             if not op.exists():
                 raise AdMemoryError(f"çıktı dosyası yok: {op}")
+            self._assert_not_other_profile(profile_id, op, "üretim çıktısı")  # 2.10.20
             output_path = str(op)
         sets = {"status": status, "provider_request_id": provider_request_id, "flow_id": flow_id,
                 "session_ids_json": jdump(session_ids) if session_ids is not None else None, "cost_credits": cost_credits,

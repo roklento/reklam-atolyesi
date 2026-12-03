@@ -14,29 +14,16 @@ import re
 from pathlib import Path
 from typing import Any
 
-from .util import AdMemoryError, jdump, jload, now_iso, sha256_file, tr_fold
+from .util import AdMemoryError, decode_import, jdump, jload, now_iso, sha256_file, tr_fold
 
 CONNECTION_PATHS = ("platform_integration", "pixel_code", "events_upload", "order_import", "manual_entry", "messaging_only")
 SALES_PLACES = ("site", "shopier", "pazaryeri", "instagram_dm", "messenger", "whatsapp", "telefon", "kurumsal", "magaza", "diger")
 SOURCE_STATUS = ("verified", "not_found", "unverified")
 ORDER_STATUSES = ("paid", "pending", "cancelled", "refunded", "unknown")
-MAX_IMPORT_BYTES = 50 * 1024 * 1024
 
 
 def _read_csv(path: Path) -> tuple[list[dict], str, str]:
-    raw = path.read_bytes()
-    if len(raw) > MAX_IMPORT_BYTES:
-        raise AdMemoryError("dosya 50 MB'tan büyük: tarih aralığını daraltıp yeniden dışa aktarın")
-    if raw[:4] == b"PK\x03\x04":
-        raise AdMemoryError("dosya Excel (xlsx) görünüyor: platformdan CSV olarak dışa aktarın ya da Excel'de 'CSV UTF-8' olarak kaydedin")
-    text, enc = None, None
-    encs = ("utf-16",) if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else ("utf-8-sig", "cp1254", "latin-1")  # Excel "Unicode metin" UTF-16
-    for e in encs:
-        try:
-            text, enc = raw.decode(e), e
-            break
-        except UnicodeDecodeError:
-            continue
+    text, enc = decode_import(path.read_bytes())  # 2.10.20: Meta dökümüyle ortak okuyucu (util.decode_import)
     sample = text[:20000]
     try:
         dialect = csv.Sniffer().sniff(sample, delimiters=",;\t|")
@@ -183,6 +170,7 @@ class ConnMixin:
         p = Path(path)
         if not p.is_file():
             raise AdMemoryError(f"dosya yok: {path}")
+        self._assert_not_other_profile(profile_id, p, "sipariş dosyası")  # 2.10.20
         sha = sha256_file(p)
         ex = self.q1("SELECT * FROM sales_imports WHERE brand_id=? AND file_sha256=?", (bid, sha))
         if ex:
@@ -194,7 +182,12 @@ class ConnMixin:
         missing = [f"{k}→{v}" for k, v in mapping.items() if v and v not in cols]
         if missing:
             raise AdMemoryError(f"CSV'de olmayan sütun: {', '.join(missing)}. Dosyadaki sütunlar: {', '.join(sorted(c for c in cols if c))}")
-        dec = decimal or (detect_decimal([r.get(mapping["amount"]) for r in rows if r.get(mapping["amount"])][:500]) if mapping.get("amount") else ".")
+        dec = decimal or (detect_decimal([r.get(mapping["amount"]) for r in rows if r.get(mapping["amount"])][:500], strict=True,
+                                        delimiter=delim)
+                          if mapping.get("amount") else ".")
+        if dec not in (",", "."):  # 2.10.20: yalnızca "1.250" gibi tutarlar varsa ayırıcı tahmin edilmez, kullanıcıya sorulur
+            raise AdMemoryError("tutar sütununda ondalık ayırıcı belirsiz (ör. 1.250: bin iki yüz elli mi, bir virgül yirmi beş mi?). Hiçbir "
+                                "sipariş yazılmadı. Mağaza panelindeki bir sipariş tutarına bakıp decimal=',' ya da '.' ile yeniden çağırın")
         slash_fmt = None
         if not date_format:  # eğik çizgili tarihte gün/ay sırası satır satır değil, dosya için bir kez belirlenir
             raws = [(r.get(mapping["date"]) or "").strip() for r in rows]

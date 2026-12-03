@@ -22,20 +22,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
 from common import PLUGIN_ROOT, atomic_write, emit, read_json  # noqa: E402
 from admem import naming  # noqa: E402
 from admem.s_meta import _date_ordered, detect_date_order, detect_decimal  # noqa: E402
+from admem.util import decode_import  # noqa: E402
 from admem.util import AdMemoryError  # noqa: E402
 
 FIELDS = json.loads((PLUGIN_ROOT / "servers" / "ad_memory" / "meta_fields.json").read_text(encoding="utf-8"))["fields"]
 
 
 def csv_check(path: str) -> dict:
-    raw = Path(path).read_bytes()
-    for enc in ("utf-8-sig", "utf-16", "cp1254", "latin-1"):
-        try:
-            text = raw.decode(enc)
-            break
-        except UnicodeDecodeError:
-            continue
-    delim = ";" if text[:4096].count(";") > text[:4096].count(",") else ","
+    text, _enc = decode_import(Path(path).read_bytes())  # 2.10.20: içe aktarmayla aynı okuyucu (UTF-16 yalnız BOM ile)
+    sample = text[:4096]
+    delim = ";" if sample.count(";") > sample.count(",") else ("\t" if sample.count("\t") > sample.count(",") else ",")
     rd = csv.DictReader(io.StringIO(text), delimiter=delim)
     heads = rd.fieldnames or []
     cmap = {}
@@ -55,7 +51,8 @@ def csv_check(path: str) -> dict:
         order, dates = f"hata: {e}", sorted(set(raw))
     return {"columns": cmap, "missing_required": [k for k in need if k not in cmap], "missing_video": [k for k in video if k not in cmap],
             "has_3s_or_cost_per_view": ("video_3s" in cmap) or ("cost_per_video_view" in cmap), "rows": len(rows),
-            "decimal": detect_decimal([r.get(cmap.get("spend", ""), "") for r in rows][:200]), "date_range": [dates[0], dates[-1]] if dates else None,
+            "decimal": detect_decimal([r.get(cmap.get("spend", ""), "") for r in rows][:200], strict=True, delimiter=delim)
+                       or "belirsiz: kullanıcıya bir harcama tutarı sorulur, measurement_context.csv_decimal ile verilir", "date_range": [dates[0], dates[-1]] if dates else None,
             "date_order": order or "belirsiz: kullanıcıya rapor aralığı sorulur, measurement_context.csv_date_order ile verilir",
             "note": "Reklam düzeyi, günlük (time increment 1 gün), video sütunlu dışa aktarım gerekir; ölçüm bağlamı (hesap, saat dilimi, para birimi, sonuç tanımı, atıf penceresi, action_report_time) ayrıca verilir."}
 

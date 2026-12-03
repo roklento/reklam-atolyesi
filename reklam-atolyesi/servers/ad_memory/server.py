@@ -911,7 +911,9 @@ def processing_permission_check(profile_id: int, provider: str, purpose: str, co
                                 session_id: str | None = None, consent_ids: list[int] | None = None, review_ids: list[int] | None = None,
                                 files: list[str] | None = None) -> dict:
     """Yükleme öncesi izin kapısı: kişisel veri dış sağlayıcıya gitmeden önce dayanak ve kapsam. Geçerse oturuma kaydedilir.
-    Kişisel veri içeren gönderimde files (gönderilecek dosyalar) zorunludur; izin yalnızca bu dosyalar için geçer."""
+    Kişisel veri içeren gönderimde files (gönderilecek dosyalar) zorunludur; izin yalnızca bu dosyalar için geçer.
+    data_kinds (2.10.20): face | voice | person | review | logo | document | other. face, voice ya da person varsa gönderim kişisel
+    veridir ve görüntüdeki/sesteki kişinin izni (consent_ids) zorunludur. Başka bir markanın klasöründeki dosyaya izin verilmez."""
     return call(lambda s: s.processing_permission_check(profile_id, provider, purpose, contains_personal_data, data_kinds, session_id,
                                                         consent_ids, review_ids, files))
 

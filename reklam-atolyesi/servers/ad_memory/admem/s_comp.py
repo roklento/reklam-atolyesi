@@ -368,6 +368,7 @@ class CompMixin:
                 dp = self.data_dir / dp
             if not dp.exists():
                 raise AdMemoryError(f"strateji belgesi yok: {dp}")
+            self._assert_not_other_profile(profile_id, dp, "strateji belgesi")  # 2.10.20
             from .util import sha256_file
             strategy = {**strategy, "document": {"path": str(dp), "sha256": sha256_file(dp)}}
         with self.tx():

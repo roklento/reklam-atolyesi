@@ -4,7 +4,10 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from .util import AdMemoryError, jdump, jload, now_iso, sha256_file
+from .util import AdMemoryError, jdump, jload, now_iso, sha256_file, tr_fold
+
+# processing_permission_check data_kinds: kişiye ait veri türleri (Türkçe harfler katlanmış; 2.10.20)
+PERSON_DATA_KINDS = frozenset({"face", "voice", "person", "yuz", "ses", "kisi", "insan"})
 
 
 class LegalMixin:
@@ -159,6 +162,7 @@ class LegalMixin:
                 fp = self.data_dir / fp
             if not fp.is_file():
                 raise AdMemoryError(f"izin verilecek dosya yok: {fp}")
+            self._assert_not_other_profile(profile_id, fp, "yüklenecek dosya")  # 2.10.20: başka markanın kişi görüntüsü bu markanın izniyle gitmez
             # 2.10.7: yol da saklanır; maliyet koruması yükleme ve tamamlama anında içeriğin özetini yeniden hesaplar
             bound.append({"name": fp.name, "size": fp.stat().st_size, "sha256": sha256_file(fp), "path": str(fp.resolve())})
 
@@ -171,6 +175,15 @@ class LegalMixin:
             perms = jload(perms, {}) or {}
         reasons: list[str] = []
         allowed = True
+        # 2.10.20: data_kinds artık okunur. Yüz, ses ya da tanınabilir kişi içeren gönderim kişisel veridir ve en az bir kişi izni
+        # (consent_ids) ister; işletmenin genel dayanağı kişinin kendi iznini karşılamaz.
+        person = sorted({k for k in (data_kinds or []) if tr_fold(str(k)).strip() in PERSON_DATA_KINDS})
+        if person and not contains_personal_data:
+            allowed = False
+            reasons.append(f"{', '.join(person)} kişisel veridir: contains_personal_data=True ile ve kişi izniyle yeniden çağır")
+        if person and not consent_ids:
+            allowed = False
+            reasons.append(f"{', '.join(person)} içeren gönderimde görüntüdeki ya da sesteki kişinin izni (consent_ids) gerekli")
         if contains_personal_data:
             basis = (perms.get("providers") or {}).get(provider) or {}
             if not (basis.get("basis") and basis.get("evidence")):

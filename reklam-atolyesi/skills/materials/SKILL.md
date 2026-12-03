@@ -50,7 +50,7 @@ planda `audio.decision_id`. Tercih gözlemi `memory_add(layer="preference", kind
    kullanılmaz. Müzik için `ref-legal-tr-meta`'daki Eleven Music özetine bak (plan/kuruluş büyüklüğü/kullanım türü).
 4. **Kişisel veri:** girdi tanınabilir kişi/ses içeriyorsa önce `processing_permission_check(profile_id, provider="elevenlabs",
    purpose, contains_personal_data=True, data_kinds, session_id, consent_ids, files=[gönderilecek dosyalar])`; dayanak yoksa
-   gönderim yok. İzin yalnızca `files` içindeki dosyalar için geçer; başka bir dosya için yeniden çalıştırılır. Yükleme araçları
+   gönderim yok. `data_kinds` içinde `face`, `voice` ya da `person` varsa kişinin izni (`consent_ids`) zorunludur (2.10.20). İzin yalnızca `files` içindeki dosyalar için geçer; başka bir dosya için yeniden çalıştırılır. Yükleme araçları
    (`creative_create_asset_upload`, `creative_attach_reference_file`…) hook tarafından bu kayıt olmadan, başka bir dosyada ya da
    kişi izni geri çekildiyse reddedilir. **Yerel dosya yüklemesi (2.10.12):** `creative_create_asset_upload` çağrısından sonra
    baytları kendin gönderme (curl vb. reddedilir); `<python> PR/scripts/ingest/izinli_yukleme.py --data-dir DD --session <session_id>

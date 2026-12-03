@@ -215,7 +215,7 @@ def build(an: dict, snap: dict, charts: dict, calibration: dict | None, actions:
                     for n, v in p["metrics"].items() if v is not None]
             line = f"- **{p['concept']}** ({names[p['stage']]}): " + ("; ".join(vals) if vals else "bu aşamanın ölçüsü okunamadı")
             if p["unread"]:
-                line += "; okunamayanlar: " + ", ".join(labels[n] for n in p["unread"])
+                line += "; ölçülmeyen ya da okunamayanlar (sıfır sayılmadı): " + ", ".join(labels[n] for n in p["unread"])
             if p["segments"]:
                 s = p["segments"]
                 line += (f"; harcamanın %{s['new'] * 100:.0f} kadarı yeni kişilere, %{s['engaged'] * 100:.0f} kadarı daha önce etkileşime geçenlere, "

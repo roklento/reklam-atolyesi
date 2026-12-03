@@ -44,6 +44,15 @@ def _as_text(v) -> str:
     return v if isinstance(v, str) else json.dumps(v, ensure_ascii=False)
 
 
+def _drop_file(p: Path) -> bool:
+    """Dosyayı sil; yoksa da tamam sayılır. Silinemezse False (2.10.20)."""
+    try:
+        p.unlink(missing_ok=True)
+        return True
+    except OSError:
+        return False
+
+
 def _forget_in_backup(kind: str, path: Path, db: Path, item_id: int, content: str | None) -> str:
     """Bir yedekte unutulan öğe var mı: 'removed' | 'clean' | 'unreadable'. content None ise yalnız öğe kimliğine bakılır."""
     if kind == "previous" and not db.exists():
@@ -699,8 +708,11 @@ class MemoryMixin:
         new_backup = self.backup(reason="forget") if backups_removed else None
         if exports_removed:
             self.export_markdown(profile_id)
-        left = {"item_id": int(item_id), "profile_id": pid, "backups": unreadable, "exports": unreadable_exports, "at": now_iso()}
-        self._forget_pending_save([p for p in pending if p["item_id"] != int(item_id)] + ([left] if unreadable or unreadable_exports else []))
+        # 2.10.20: açılamayan oturum dosyaları da kalan yerlere yazılır (önceden yalnız sonuçta görünüyor, yeniden çağrı bir şey yapmıyordu)
+        left = {"item_id": int(item_id), "profile_id": pid, "backups": unreadable, "exports": unreadable_exports,
+                "sessions": unreadable_sessions, "at": now_iso()}
+        self._forget_pending_save([p for p in pending if p["item_id"] != int(item_id)]
+                                  + ([left] if unreadable or unreadable_exports or unreadable_sessions else []))
         return self._forget_result(item_id, len(touched), sessions_scrubbed, exports_removed, backups_removed, new_backup,
                                    [b["path"] for b in unreadable] + unreadable_exports + unreadable_sessions)
 
@@ -737,15 +749,17 @@ class MemoryMixin:
                     exports_removed.append(p.name)
             except OSError:
                 still_exp.append(f)
+        # 2.10.20: içerik saklanmadığı için açılamayan oturum dosyası taranamaz; dosya silinir (oturumun bekleyen onayları yeniden sorulur)
+        still_ses = [f for f in pend.get("sessions") or [] if not _drop_file(Path(f))]
         new_backup = self.backup(reason="forget") if backups_removed else None
         if exports_removed:
             self.export_markdown(pend.get("profile_id"))
         rest = [p for p in pending if p["item_id"] != pend["item_id"]]
-        if still or still_exp:
-            rest.append({**pend, "backups": still, "exports": still_exp, "at": now_iso()})
+        if still or still_exp or still_ses:
+            rest.append({**pend, "backups": still, "exports": still_exp, "sessions": still_ses, "at": now_iso()})
         self._forget_pending_save(rest)
         out = self._forget_result(pend["item_id"], 0, 0, exports_removed, backups_removed, new_backup,
-                                  [b["path"] for b in still] + still_exp)
+                                  [b["path"] for b in still] + still_exp + still_ses)
         out["resumed"] = True
         return out
 
@@ -761,7 +775,11 @@ class MemoryMixin:
                                                                                        json.dumps(frag, ensure_ascii=False)[1:-1]):
                     continue
                 json.loads(f.read_text(encoding="utf-8"))
-            except (OSError, ValueError):
+            except ValueError:  # 2.10.20: bozuk oturum dosyası unutulan içeriği taşıyor: dosya hiçbir işe yaramaz, silinir
+                if not _drop_file(f):
+                    bad.append(str(f))
+                continue
+            except OSError:
                 bad.append(str(f))
                 continue
             hit = {"n": 0}
