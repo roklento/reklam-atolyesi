@@ -44,7 +44,10 @@ function Get-ClaudeSurum([string]$exe) {
 function Read-Damga([string]$path) {
     # 2.10.22: boş damga dosyasında Get-Content -Raw $null döner ve .Trim() hata verirdi; boş dosya "damga yok" sayılır.
     if (-not (Test-Path -LiteralPath $path)) { return '' }
-    return ([string](Get-Content -LiteralPath $path -Raw)).Trim()
+    # Windows PowerShell 5.1'de boş dosyanın sonucu [string] dönüşümünde de boş değer kalır; ayrıca denetlenir.
+    $t = Get-Content -LiteralPath $path -Raw
+    if ($null -eq $t) { return '' }
+    return "$t".Trim()
 }
 
 function Get-KuruluPlugin {
