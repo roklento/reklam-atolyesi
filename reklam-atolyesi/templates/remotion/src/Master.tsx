@@ -25,16 +25,24 @@ const SceneSlot: React.FC<{ scene: Scene; style: Style; format: string; assets?:
     const impl = TRANSITIONS[tKey(p.outType)] ?? TRANSITIONS.cut;
     style = { ...style, ...impl.exit((f - outStart) / p.outFrames) };
   }
-  const freezeAt = sceneFrame < 0 ? 0 : sceneFrame >= p.dur ? p.dur - 1 : null;
   const inner = (
     <Sequence from={0} durationInFrames={p.dur} layout="none">
       <Tpl scene={p.scene} style={p.style} format={p.format} assets={p.assets} preview={p.preview} />
     </Sequence>
   );
+  // 2.10.22: geçişin ilk yarısında (sahne başlamadan önce) gelen sahnenin ilk karesi dondurulur. Bu dal <Sequence from={p.pre}>
+  // dışında olmalı: Sequence başlangıcından önce çocuklarını hiç çizmez, önceden bu kare boş kalıyor ve arka plan görünüyordu.
+  if (sceneFrame < 0) {
+    return (
+      <AbsoluteFill style={style}>
+        <Freeze frame={0}>{inner}</Freeze>
+      </AbsoluteFill>
+    );
+  }
   return (
     <AbsoluteFill style={style}>
       <Sequence from={p.pre} layout="none">
-        {freezeAt !== null ? <Freeze frame={freezeAt}>{inner}</Freeze> : inner}
+        {sceneFrame >= p.dur ? <Freeze frame={p.dur - 1}>{inner}</Freeze> : inner}
       </Sequence>
     </AbsoluteFill>
   );

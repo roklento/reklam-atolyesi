@@ -123,12 +123,6 @@ def menu_render(session_id: str) -> dict:
 
 
 @mcp.tool()
-def session_menu_set(session_id: str, items: list[str], header: str | None = None) -> dict:
-    """Eski sürümlerle uyumluluk için kalır; ana menü sabittir (menu_render). Kullanılmaz."""
-    return call(lambda s: s.session_menu_set(session_id, items, header))
-
-
-@mcp.tool()
 def job_upsert(profile_id: int, job_type: str, campaign_id: int | None = None, cycle_id: int | None = None, schedule: str | None = None,
                task_id: str | None = None, timezone: str | None = None, status: str = "planned", job_id: str | None = None) -> dict:
     """Zamanlanmış iş kaydı (takip | karar-hazirla | gece-uretim | bakim); takip kampanya başına tektir."""

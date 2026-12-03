@@ -4,6 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from .editplan import source_props
 from .util import AdMemoryError, jdump, jload, now_iso, sha256_file, tr_fold
 
 def normalize_permissions(perms: Any) -> dict:
@@ -132,8 +133,14 @@ class LegalMixin:
         keys = {f"a{x}" for x in assets} | {str(x) for x in assets}
         with self.tx():
             self.ex("UPDATE person_consents SET withdrawn_at=COALESCE(withdrawn_at, ?) WHERE id=?", (now_iso(), c["id"]))
+            # 2.10.22: bileşen kaynakları da taranır (önce/sonra, köşe video, telefon ekranı); yalnızca layer.source bakılırsa
+            # izni geri çekilen kişinin klibi bu bileşenlerde kullanılmaya devam ederdi.
+            def layer_assets(l: dict) -> list:
+                out = [(l.get("source") or {}).get("asset")]
+                out += [v.get("asset") for _, v in source_props(l) if isinstance(v, dict)]
+                return out
             impact = self._withdraw_impact(profile_id, lambda plan: any(
-                (l.get("source") or {}).get("asset") in keys for s in plan.get("scenes", []) for l in s.get("layers", [])),
+                str(a) in keys for s in plan.get("scenes", []) for l in s.get("layers", []) for a in layer_assets(l) if a is not None),
                 f"kişi izni #{c['id']} ({c['person_label']}) geri çekildi")
         return {"withdrawn": c["id"], "assets": assets, **impact}
 
@@ -148,18 +155,20 @@ class LegalMixin:
         stale, actions = [], []
         for cr in creatives:
             launched = self.qa("SELECT * FROM ads WHERE brand_id=? AND creative_key=?", (bid, cr["creative_key"]))
+            # 2.10.22: yayındaki kreatif de eskir; yoksa aynı paket yeni bir reklamda yeniden kullanılabilirdi.
+            if cr["qc_status"] != "stale":
+                self.ex("UPDATE creatives SET qc_status='stale' WHERE id=?", (cr["id"],))
+                stale.append(cr["id"])
             if launched:
                 for ad in launched:
                     dk = f"consent:{ad['meta_ad_id']}"
                     if not self.q1("SELECT 1 FROM action_items WHERE campaign_id=? AND dedupe_key=? AND status IN ('proposed','approved')", (cr["campaign_id"], dk)):
-                        aid = self.ex("""INSERT INTO action_items(campaign_id,cycle_id,action,target_meta_id,reason_kind,status,dedupe_key,evidence_json,created_at)
-                                         VALUES(?,?,?,?, 'consent', 'proposed', ?, ?, ?)""",
+                        # 2.10.22: hedef değer (durduruldu) yazılır; böylece Meta'dan okunan durum maddeyi "uygulandı" diye kapatabilir.
+                        aid = self.ex("""INSERT INTO action_items(campaign_id,cycle_id,action,target_meta_id,reason_kind,after_json,status,dedupe_key,evidence_json,created_at)
+                                         VALUES(?,?,?,?, 'consent', ?, 'proposed', ?, ?, ?)""",
                                       (cr["campaign_id"], cr["cycle_id"], f"Reklamı durdur ya da kişiyi/yorumu içermeyen sürümle değiştir: {ad['meta_ad_name'] or ad['meta_ad_id']}",
-                                       ad["meta_ad_id"], dk, jdump([{"why": why, "at": now_iso()}]), now_iso())).lastrowid
+                                       ad["meta_ad_id"], jdump({"status": "PAUSED"}), dk, jdump([{"why": why, "at": now_iso()}]), now_iso())).lastrowid
                         actions.append(aid)
-            else:
-                self.ex("UPDATE creatives SET qc_status='stale' WHERE id=?", (cr["id"],))
-                stale.append(cr["id"])
         return {"plans_affected": plan_ids, "creatives_marked_stale": stale, "human_actions_created": actions,
                 "note": "Silme istenirse yerel kaynak, türev, dışa aktarım ve yedekler 8.8'e göre temizlenir; yayındaki içerik için insan işlemi takip edilir."}
 

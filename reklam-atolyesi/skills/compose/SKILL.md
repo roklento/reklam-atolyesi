@@ -71,7 +71,8 @@ S09 kapısı geçilmiş: her sahnede kullanıcı ses kararı, varlıklar bağlı
      `PY PR/scripts/audio/asr_local.py captions --words audio/vo/<ad>.words.json@<VO başlangıcı> --words edit/speech/<klip>.cuts.words.json
      --out edit/captions.words.json` (`overlaps` doluysa VO ile konuşma üst üste: biri kaydırılır).
    - `provenance.ai_share` ve `ai_layers` katmanlardan hesaplanır.
-   - Videoda açıklama metni (AI açıklaması, yasal not) varsa `disclaimer: {on: true, text, reason}`; 9:16'da yazılar alttaki %40'a girmez
+   - Videoda açıklama metni (AI açıklaması, yasal not) varsa `disclaimer: {on: true, text, reason}` ve aynı metin okunacak bir sahnede
+     (ör. kapanış) yazı katmanı olarak yer alır; şablon onu ayrıca çizmez, katmanda yoksa hazır plan reddedilir (2.10.22). 9:16'da yazılar alttaki %40'a girmez
      (Meta resmi kılavuzu; `ai_share > 0` iken de uygulanır, `ref-legal-tr-meta` §7).
 3. **Doğrula:** `edit_plan_save(...)` → `edit_plan_validate(profile_id, campaign_id, plan_id=…, beats=[vuruş zamanları, saniye])` (beats.json içindeki liste; dosya yolu değil) (şema, zamanlar,
    kamerada konuşan sahne ↔ `original*`, efekt bütçesi, kilitli anlar, rakip kaynağı reddi). Yerel kontrol için aynı kod:

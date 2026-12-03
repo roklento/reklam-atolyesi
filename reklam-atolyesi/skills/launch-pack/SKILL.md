@@ -132,8 +132,9 @@ Yayın paketi, `cycles.risk_limits_json.mapping`, güncel bütçe planı; yayın
 - `launch_confirm` olmadan S15'e geçilmedi.
 
 ## Kapı mesajı
+`<para birimi>` profilin reklam hesabının para birimidir (TL, USD, EUR …); tutarlar o birimle söylenir, TL sabit yazılmaz (2.10.22).
 "Yayın paketi hazır. Deneyeceğimiz N reklam var (… ), K tanesi yedekte. Kurulum: <ilk kez yayın | reklam deneme kurulumu>; adım adım
-talimatlar pakette. Kampanyanın toplam bütçesi … TL, bunun … TL'si kaldı. Tek bir reklam için göze aldığımız en yüksek harcama … TL.
+talimatlar pakette. Kampanyanın toplam bütçesi … <para birimi>, bunun … <para birimi> kaldı. Tek bir reklam için göze aldığımız en yüksek harcama … <para birimi>.
 Meta'da ayarlayacağın harcama sınırı ve bitiş tarihi: …. Yapay zekâyla hazırlandığını belirtmemiz gereken reklamlar: …. Meta'nın
 reklamlarda kendiliğinden yaptığı değişiklikler: <bu deneme turunda kapalı kalacak olanlar | ilk turda senin seçimin>. Planlanan
 yayın tarihi: …. Paketi onaylıyor musun?"

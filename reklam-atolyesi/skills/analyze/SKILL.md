@@ -13,6 +13,8 @@ gerçek çekimli eşin kullanılabilirliği.
 ## Ön koşul
 - Tam turda S06 tamam (ingest manifesti ve `assets` kayıtları). Hızlı turda (S04–S06 `skipped`) malzeme profil çekim kütüphanesinden.
 - `analysis/shoot_menu.json` (tam tur) ya da S03'teki konsept → kütüphane eşleşmesi (hızlı tur).
+- Zamanlanmış işten (gece üretimi) çağrıldıysa kullanıcıya soru sorulmaz ve kapı geçirilmez; belirsiz klip "karar bekliyor" diye
+  devam notuna yazılır, geçiş özeti de devam notuna gider (2.10.22).
 
 ## Girdiler ve bağlam paketi
 `memory_context(profile_id, "S07", campaign_id, cycle_id)`: seçilen konseptler, çekim menüsü, kampanya varlık özeti, analiz prosedürleri.

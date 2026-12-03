@@ -81,7 +81,8 @@ def build(plan: dict, assets: dict, out_dir: Path, quality: str, style: dict | N
             in_s = float(src.get("in_s", 0.0))
             out_s = float(src.get("out_s", in_s + s["dur_s"]))
             # düzeltmesiz zincir 1.6.0 ile aynı kalır (anahtar da); düzeltme kazancı anahtara girer
-            comp = "ffmpeg-intermediate-v1" + (f"+cm-{CM.digest(cm)}" if cm else "")
+            # 2.10.22: hızlı önizleme (--fast) farklı kalitede ara dosya üretir; anahtara girer ki final yanlış dosyayı yeniden kullanmasın
+            comp = "ffmpeg-intermediate-v1" + (f"+cm-{CM.digest(cm)}" if cm else "") + ("+fast" if fast else "")
             key = SC.scene_key(plan, i, source_hashes=src_hashes, style_sha=style_sha, quality=quality, scale=1.0, lut_sha=lut_sha,
                                component_sha=comp) + f"_{lkey}"
             dst = out_dir / f"{s['id']}_{lkey}_{quality}_{key[:16]}.mp4"

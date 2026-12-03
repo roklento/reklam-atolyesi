@@ -87,8 +87,9 @@ dosyası; tercihler gözlemlenirse `memory_add(layer="preference", …)`; devam 
 - Kampanyaya özgü sorular (hedef tarih, test bütçesi, amaç, sonuç türü) burada sorulmadı; S01'de.
 
 ## Kapı mesajı
-"Ürününü şöyle kaydettim. Ürün: <ad>. Gördüklerim: … (henüz teyit edilmeyenler: …). Satış fiyatı: … TL. Bir satıştan masraflar
-çıkınca kalan: … TL. Bu yüzden bir satış için reklama en fazla … TL harcayabiliriz; bunun üstü zarar demek. Hedefimiz bir satışı
-… TL reklam harcamasıyla almak. (Bu rakamlar <kesin | VARSAYIM (henüz teyit edilmedi) | tahmini bir aralık>.) Kimler alıyor: ….
+`<para birimi>` profilin reklam hesabının para birimidir (TL, USD, EUR …); tutarlar o birimle söylenir, TL sabit yazılmaz (2.10.22).
+"Ürününü şöyle kaydettim. Ürün: <ad>. Gördüklerim: … (henüz teyit edilmeyenler: …). Satış fiyatı: … <para birimi>. Bir satıştan masraflar
+çıkınca kalan: … <para birimi>. Bu yüzden bir satış için reklama en fazla … <para birimi> harcayabiliriz; bunun üstü zarar demek. Hedefimiz bir satışı
+… <para birimi> reklam harcamasıyla almak. (Bu rakamlar <kesin | VARSAYIM (henüz teyit edilmedi) | tahmini bir aralık>.) Kimler alıyor: ….
 Hangi anlarda ihtiyaç duyuluyor: …. Kanıtlayabileceğimiz iddialar: …. Çekim için N tarif kartı hazırladım (…). Onaylıyor musun,
 düzeltmemi istediğin bir yer var mı?" → `gate_approve(session_id, profile_id, stage_run_id, output_version)`; onaydan sonra ürün kampanyaya hazırdır.

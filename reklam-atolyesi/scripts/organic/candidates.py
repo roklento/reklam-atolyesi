@@ -43,17 +43,27 @@ def _f(v) -> float:
         return 0.0
 
 
+def _no_consent(a: dict, bad_consent: set) -> bool:
+    people = _j(a.get("people_json"), []) or []
+    tags = [t for t in (a.get("tags") or "").split(",") if t]
+    return a.get("id") in bad_consent or "izinsiz" in tags or \
+        any((p.get("kind") in ("person", "face") or p.get("speaking")) and not p.get("consent_id") for p in people)
+
+
 def build(assets: list[dict], analysis: dict | None = None, transcripts: list[dict] | None = None, per_week: int = 3,
           start: dt.date | None = None, no_consent_assets: set | None = None) -> dict:
     """no_consent_assets: consent_query(...).assets_without_valid_consent kimlikleri (geri çekilmiş izin dahil)."""
     bad_consent = {int(x) for x in (no_consent_assets or set()) if str(x).isdigit()}
+    no_consent_stems: set[str] = set()  # 2.10.22: konuşma dökümü de aynı izin kuralından geçer
+    for a in assets:
+        if a.get("path") and _no_consent(a, bad_consent):
+            no_consent_stems.add(Path(str(a["path"])).stem)
     cands, skipped = [], {"used_in_ads": 0, "organic_posted": 0, "low_score": 0, "no_consent": 0, "short": 0}
     for a in assets:
         if a.get("kind") not in (None, "footage"):
             continue
         score = (_j(a.get("score_json"), {}) or {}).get("overall", 0) or 0
         used = _j(a.get("used_in_json"), []) or []
-        people = _j(a.get("people_json"), []) or []
         tags = [t for t in (a.get("tags") or "").split(",") if t]
         if used:
             organic = all(isinstance(u, dict) and u.get("role") == "organic" for u in used)
@@ -62,8 +72,7 @@ def build(assets: list[dict], analysis: dict | None = None, transcripts: list[di
         if score < MIN_SCORE:
             skipped["low_score"] += 1
             continue
-        if a.get("id") in bad_consent or "izinsiz" in tags or \
-                any((p.get("kind") in ("person", "face") or p.get("speaking")) and not p.get("consent_id") for p in people):
+        if _no_consent(a, bad_consent):
             skipped["no_consent"] += 1
             continue
         ranges = [r for r in (_j(a.get("best_ranges_json"), []) or []) if isinstance(r, dict) and _f(r.get("out_s")) - _f(r.get("in_s")) >= MIN_RANGE_S]
@@ -78,11 +87,21 @@ def build(assets: list[dict], analysis: dict | None = None, transcripts: list[di
             cands.append({"kind": "winning_ad", "concept": d["concept"], "format": "aynı reklam videosu (normal gönderi olarak) ya da sessiz, altyazılı kısa bir kurgusu",
                           "why": f"reklam olarak iyi sonuç verdi ({d['decision']}); normal paylaşımda da aynı mesajı kullanabiliriz", "note": "reklam gönderisi zaten "
                           "profildeyse yeniden paylaşılmaz; reklamı büyütmek için gönderiyi taşımak ayrı bir iştir"})
+    known = {Path(str(a["path"])).stem for a in assets if a.get("path")}
     for t in transcripts or []:
         words = t.get("words") or []
         if len(words) >= 12:
-            cands.append({"kind": "talking_clip", "source": t.get("in"), "format": "konuşmalı kısa video", "tool": "asr_local.py cuts",
-                          "words": len(words), "why": "kameraya konuşulan bir çekim var: ipucu, soru-cevap ya da kurucunun anlatımı için kullanılabilir"})
+            stem = Path(str(t.get("in") or "")).stem
+            # 2.10.22: konuşan kişi kişisel veridir. İzni olmayan klibin dökümü aday olmaz; varlık kaydı bulunamayan döküm
+            # aday olur ama paylaşmadan önce izin denetimi ister.
+            if stem in no_consent_stems:
+                skipped["no_consent"] += 1
+                continue
+            c = {"kind": "talking_clip", "source": t.get("in"), "format": "konuşmalı kısa video", "tool": "asr_local.py cuts",
+                 "words": len(words), "why": "kameraya konuşulan bir çekim var: ipucu, soru-cevap ya da kurucunun anlatımı için kullanılabilir"}
+            if stem not in known:
+                c["consent_check"] = "bu kaydın varlık kaydı bulunamadı: paylaşmadan önce konuşan kişinin izni denetlenir (consent_query)"
+            cands.append(c)
     order = {"winning_ad": 0, "talking_clip": 1, "unused_clip": 2}
     cands.sort(key=lambda c: (order[c["kind"]], -(c.get("score") or 0)))
     start = start or dt.date.today()

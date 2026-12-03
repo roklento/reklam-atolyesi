@@ -13,7 +13,8 @@ navigator açılışı, son çekim 24 saatten eskiyse).
 
 ## Ön koşul
 - `launch_confirm` yapılmış (`cycles.launched_at` dolu). Zamanlanmış işte kimlikler komut argümanlarından gelir (`--profile`, `--campaign`);
-  aktif profil varsayılanı kullanılmaz; işler soru sormaz.
+  aktif profil varsayılanı kullanılmaz; işler soru sormaz. Soru gerektiren durum (eksik kimlik, belirsiz veri) devam notuna ve
+  navigator üst satırına yazılır, iş orada durur (2.10.22).
 - Profil veri yolu `mcp` ya da `csv`. CSV'de görev dış veri beklediğini kaydeder; veri yüklenmeden güncel takip/uygulanma doğrulaması
   yapıldığı söylenmez.
 

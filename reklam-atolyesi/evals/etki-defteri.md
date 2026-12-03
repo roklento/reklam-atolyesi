@@ -190,6 +190,29 @@ satırları. *Güven:* orta (birim testi; saha verisi yok).
 **Ders:** *Ne zaman:* bir denetim dış bir aracın çıktısını okuyorsa. *Ne yap:* araç başarısız olursa ya da beklenen satır gelmezse
 sonucu "temiz" değil "ölçülemedi" say. *Dayanak:* bu sürümün siyah kare/donma ve sarsıntı satırları. *Güven:* orta.
 
+## 2.10.22 (2026-12-03): kurgu, izin geri çekme, yardımcı betikler ve kurulum
+
+**Değişiklikler**
+
+| Bileşen | Tür | Etkilenen vaka / hücre | Gerekçe | Gözlenen fark | Harcama farkı | Karar |
+|---|---|---|---|---|---|---|
+| `templates/remotion/src/Master.tsx` (`SceneSlot`), `admem/editplan.py` (`validate`), `skills/compose` | işleyiş (kurgu, yasal not) | geçişli her video; açıklama metni gereken reklamlar | 2.10.18 dış denetimi Y-02: geçişten önce gelen sahne çizilmiyordu (dondurma ölü koddu); açıklama metni hiçbir yerde çizilmiyordu | Geçiş karesinde gelen sahne görünüyor (kare 44 karşılaştırması); metni yazı katmanında olmayan hazır plan geçmiyor | yok | yardım etti (test, kare) |
+| `admem/s_legal.py` (`consent_withdraw`, `_withdraw_impact`) | işleyiş (bölüm 10) | kişi görüntüsü kullanan ürünler × izin geri çekme | Aynı denetim Y-03: bileşen kaynakları taranmıyordu; yayındaki kreatif eskimiyordu; durdurma maddesinin hedef değeri yoktu | Önce/sonra ve köşe video planları bulunuyor; yayındaki kreatif eskiyor; madde PAUSED hedefli | yok | yardım etti (test) |
+| `scripts/organic/candidates.py` | işleyiş (bölüm 10) | organik öneri × konuşan kişi | Aynı denetim O-02: konuşma dökümleri izin denetiminden geçmiyordu | İzinsiz kişinin dökümü aday değil; kaydı bulunamayan döküm notlu | yok | yardım etti (test) |
+| `hooks/error_notify.py` | işleyiş (görünürlük) | bozuk kurulum × plugin dışı araç | Aynı denetim O-03: hook kendi hatasında plugin modu kapalıyken de konuşuyordu | Plugin dışı araçta sessiz, kendi aracımızda mesaj aynı | yok | yardım etti (test) |
+| `scripts/ingest/scenes.py`, `scripts/analyze/sfx_moments.py` | işleyiş (önbellek, Windows) | hızlı önizleme sonrası final; Türkçe karakterli yol | Aynı denetim O-04: hızlı önizleme dosyası final adını alıyordu; OpenCV Türkçe yola sessizce yazamıyordu | Final ayrı dosya üretiyor; kare yazımı yazma hatasından etkilenmiyor | yok | yardım etti (test) |
+| `admem/s_base.py` (`job_finish`), `skills/analyze`, `skills/track`, `commands/bakim.md` | işleyiş (zamanlanmış iş, 4.4) | iki oturumda aynı iş; gece üretimi | Aynı denetim O-06: uzlaştırma canlı işin kilidini süreye bakmadan siliyordu; soru sormama kuralı alt talimatlarda yoktu; bakım kampanyanın kanıtı olan önizlemeyi silebiliyordu | Canlı kilit korunuyor, 180 dakikadan eskisi uzlaştırılıyor | yok | yardım etti (test) |
+| `scripts/lib/plugin_scan.py` (`fold`), `scripts/setup/kurulum_dogrula.py` (`handle_plugins`) | işleyiş (kurulum) | Türkçe açıklamalı öteki plugin'ler; kapatılamayan plugin | Aynı denetim O-07: "VİDEO" desene takılmıyordu; kapatılamayan plugin kullanıcı kabulü diye yazılıyordu | Türkçe büyük harfli açıklama yakalanıyor; başarısız kapatma kayıt açmıyor, kurumun zorunlu tuttuğu plugin sapma olarak kalıyor | yok | yardım etti (test) |
+| `musteri-paketi/kur.ps1`, `guncelle.ps1` | işleyiş (kurulum) | Windows'ta güncelleyen kullanıcı | Aynı denetim Y-07: kurulum 2.1.285'e izin veriyordu, hook'ların onFailure ayarı 2.1.295 ister; güncelleyici sürüme bakmıyordu; boş damga dosyası hata veriyordu | İki betik 2.1.295 istiyor; damga tek güvenli okuyucudan geçiyor | yok | ölçülecek (Windows'ta canlı güncelleme) |
+| `skills/product-onboarding`, `brief`, `strategy`, `launch-pack` (kapı mesajı) | dil (K16) | dolar ya da avro hesaplı kullanıcı | Aynı denetim D-02: örnek mesajlarda para birimi sabit TL'ydi | Mesajlar hesabın para birimiyle | yok | yardım etti (test) |
+| `server.py` (`session_menu_set` kaldırıldı) | sadeleştirme | hiçbir talimat | Aynı plan: aracın açıklaması "kullanılmaz" diyordu; hiçbir talimat, hook ya da betik çağırmıyordu | 152 araç | yok | nötr |
+
+**Sahada:** henüz yok.
+
+**Ders:** *Ne zaman:* bir çizim ya da kural "kodda var" diye güvence sayılıyorsa. *Ne yap:* çıktının kendisine bak (kare, dosya,
+kayıt); çağrılmayan ya da hiç çalışmayan dal güvence değildir. *Dayanak:* bu sürümdeki dondurma dalı ve açıklama metni alanı birçok sürüm
+yazılı duruyordu ama videoya hiç girmedi. *Güven:* yüksek.
+
 ## 2.10.21 (2026-12-03): talimat ile sunucu uyumu
 
 **Değişiklikler**

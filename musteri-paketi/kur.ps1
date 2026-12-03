@@ -19,7 +19,8 @@ param(
 $ErrorActionPreference = "Stop"
 try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }
 $PluginAdi = "reklam-atolyesi"
-$EnDusukClaude = [version]"2.1.285"
+# 2.10.22: hook'ların "hata olursa durdur" ayarı (onFailure) Claude Code 2.1.295 ister; daha eski sürümde bu güvence çalışmaz.
+$EnDusukClaude = [version]"2.1.295"
 
 function Write-Adim([string]$t) { Write-Host ""; Write-Host "== $t" -ForegroundColor Cyan }
 function Write-Tamam([string]$t) { Write-Host "  [tamam] $t" -ForegroundColor Green }
