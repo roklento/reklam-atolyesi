@@ -190,6 +190,19 @@ satırları. *Güven:* orta (birim testi; saha verisi yok).
 **Ders:** *Ne zaman:* bir denetim dış bir aracın çıktısını okuyorsa. *Ne yap:* araç başarısız olursa ya da beklenen satır gelmezse
 sonucu "temiz" değil "ölçülemedi" say. *Dayanak:* bu sürümün siyah kare/donma ve sarsıntı satırları. *Güven:* orta.
 
+## 2.10.25 (2026-12-23): yorum cevap taslakları ve ürün türüne göre organik içerik fikirleri
+
+**Değişiklikler**
+
+| Bileşen | Tür | Etkilenen vaka / hücre | Gerekçe | Gözlenen fark | Harcama farkı | Karar |
+|---|---|---|---|---|---|---|
+| `scripts/organic/candidates.py` (`ideas`), `skills/organic` 1a, `skills/shoot-guide` 7a | uzman bilgisi (organik) | el yapımı, hazır ürün, dijital, hizmet × organik paylaşım yapan kullanıcı | Admin revizesi madde 10: güven veren içerik (yapılış, çalışma yeri, kamera arkası) reklam kliplerinden kendiliğinden çıkmıyordu; öneri ürün türüne göre değişmeli | Türe göre farklı fikirler; tür bilinmiyorsa fikir yok, soru var; boş takvim günleri fikirle doluyor (test) | yok | ölçülecek (sahada fikirden çıkan paylaşımın getirdiği konuşma) |
+| `skills/organic` 4a (yorum cevapları) | işleyiş (taslak) | yorum alan her hesap × her kullanıcı | Admin revizesi madde 10: yorumda fiyat ya da teslim soran kişi satın almaya yakın; DM taslağıyla aynı sınırlar | Türe göre taslak kuralları; yorum ve kullanıcı adı kaydedilmiyor; mesaja geçen kişi "yorumdan geldi" diye kaydediliyor | yok | ölçülecek |
+
+**Sahada:** henüz yok.
+
+**Ders:** ders yok.
+
 ## 2.10.24 (2026-12-23): teklif takibi, huni uyarısı, test sonrası talimatı ve organik "yapılmaz" kuralı
 
 **Değişiklikler**

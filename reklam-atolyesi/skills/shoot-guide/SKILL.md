@@ -50,6 +50,10 @@ Ayrıca `c<tur>-hooks.csv`, `strategy_get`, `products.provable_claims_json` (ön
    `asr_local.py cuts` yeniden başlayan cümleyi ve dolguyu öneri olarak işaretler; kesimleri kullanıcı onaylar ya da geri alır.)
 7. **Fotoğraf listesi:** konsept başına 5–8, aynı oturumda ve telefonun **fotoğraf modunda**: ürün tek başına, kullanımda, ayrıntı,
    statik ve carousel için yazı boşluklu kadrajlar.
+7a. **Organik için kısa çekimler (2.10.25, isteğe bağlı):** profilde paylaşılacak, reklama girmeyen 2–3 kısa çekim; aynı gün ve aynı
+   ışıkta yapılabilecek olanlar seçilir. Fikirler `organic` modülündeki ürün türüne göre listeden gelir (yapılış, çalışma yeri, yakın
+   plan ayrıntı, ekran kaydı, işin yapılışı, sık gelen soru gibi). Tür bilinmiyorsa bölüm yazılmaz. Bu satırlar `shoot_menu.json`'a
+   girmez ve çekim menüsünün numaralarını değiştirmez; rehberde ayrı başlık altında durur. Kişi görünecekse izin hatırlatması geçerlidir.
 8. **İzin hatırlatması:** görüntüde ya da seste tanınabilir her kişi (çekimci dahil) için kullanım izni — `consent_add(profile_id,
    person_label, scope=image|voice|image_voice, consent_type, consent_date, evidence_path, processing_scope)`; yükleme öncesi izin
    kapısı (bölüm 10) dosya istenmeden önce.
