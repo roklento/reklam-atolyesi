@@ -12,6 +12,12 @@ organik paylaşıma dönüşür. Modül adayları seçer, sıralar, takvime koya
 **Sınırlar:** Instagram'a paylaşım yapılmaz, zamanlanmaz. Organik sonuçlar (beğeni/yorum) reklam hükümlerine, önsellere ve
 playbook'a girmez (farklı dağıtım, erişim bu bağlantıda yok). Kişili klip izinsizse aday olmaz.
 
+**Yapılmaz (2.10.24, değişmez):** takipçi satın alma ya da satın almayı önerme; takip et/bırak, otomatik yorum, otomatik beğeni ya da
+otomatik mesaj kuran araç veya yöntem; başka hesaplara toplu yorum. "Takip et, kazan" çekilişi varsayılan yöntem olarak önerilmez;
+kullanıcı kendisi isterse Instagram'ın tanıtım kuralları hatırlatılır ve ölçüt yine takipçi değil gelen mesaj ve satıştır. Organik
+işin ölçütü takipçi sayısı değildir: profilden, gönderiden, yorumdan ya da hikâyeden gelen konuşma ve satıştır (`dm-sales`
+`source="organic"` + `source_detail`; `dm_summary` → `by_source`).
+
 ## Ön koşul
 Aktif profil; çekim kütüphanesinde analiz edilmiş klipler (S07) ya da koçluk analizi. Profil kontrolü önerilir (`profile-check`).
 

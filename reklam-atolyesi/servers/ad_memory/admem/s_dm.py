@@ -20,6 +20,9 @@ from .util import AdMemoryError, now_iso, parse_iso, utcnow
 
 DM_CHANNELS = ("instagram_dm", "messenger", "whatsapp", "phone", "web_chat", "email", "other")
 DM_SOURCES = ("ad", "organic", "referral", "repeat", "unknown")
+# Organik konuşmanın geldiği yer (2.10.24): profilden, bir gönderiden, bir yorumdan ya da hikâyeden. Organik paylaşımın satışa katkısı
+# takipçi sayısıyla değil bu ayrımla ölçülür. Bilgi kullanıcının beyanıdır; nasıl bilindiği source_evidence'a yazılabilir.
+DM_SOURCE_DETAILS = ("profile", "post", "comment", "story", "other")
 DM_SEGMENTS = ("individual", "corporate", "reseller", "unknown")
 DM_INTENTS = ("price", "shipping", "personalization", "bulk", "stock", "payment", "return", "product_info", "other")
 LOST_REASONS = ("price", "shipping_time", "shipping_cost", "no_reply", "stock", "personalization", "payment", "trust", "competitor", "other")
@@ -36,6 +39,11 @@ TRANSITIONS = {
 }
 STATELESS_EVENTS = ("responded", "follow_up", "note")
 STALE_AFTER_DAYS = 3  # yerel: son olaydan bu yana 3 gün sessiz açık konuşma takip listesine girer (Meta kuralı değil)
+# Teklif verilip takip zamanı yazılmadıysa önerilen takip (2.10.24, yerel öneri): bireysel alıcı 1 gün, kurumsal ve bayi 3 gün sonra
+# (kurumsal onay süreci uzundur), bilinmeyen 2 gün. Teklifin son günü daha yakınsa takip son günün sabahına çekilir.
+QUOTE_FOLLOW_UP_DAYS = {"individual": 1, "corporate": 3, "reseller": 3, "unknown": 2}
+QUOTE_EXPIRY_WARN_DAYS = 2  # yerel: son geçerlilik tarihine 2 gün ya da daha az kalan teklif "bugün" grubunda gösterilir
+FUTURE_LIMIT_DAYS = 366  # takip ve teklif son tarihi en çok bir yıl ileri olabilir (yazım hatasını yakalar)
 
 _PII = [
     (re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+"), "e-posta"),
@@ -64,9 +72,11 @@ def is_date_only(v: str | None) -> bool:
     return bool(v) and bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(v).strip()))
 
 
-def _ts(v: str | None, field: str, *, default_now: bool = False, tz: str | None = None) -> str | None:
+def _ts(v: str | None, field: str, *, default_now: bool = False, tz: str | None = None, future: bool = False) -> str | None:
     """Zamanı UTC'ye çevirir. Yalnızca tarih → markanın saat diliminde günün başı; saat dilimi yazılmamış zaman (2026-10-20T23:30)
-    markanın yerel saati sayılır (kullanıcı saati kendi saatine göre söyler)."""
+    markanın yerel saati sayılır (kullanıcı saati kendi saatine göre söyler). Olan bir olayın zamanı gelecekte olamaz; future=True
+    (sonraki takip, teklifin son günü) ileri tarihe izin verir, en çok FUTURE_LIMIT_DAYS gün (2.10.24: önceden ileri tarihli takip
+    zamanı da "gelecekte olamaz" diye reddediliyordu)."""
     if v is None or v == "":
         return now_iso() if default_now else None
     s = str(v).strip()
@@ -83,7 +93,10 @@ def _ts(v: str | None, field: str, *, default_now: bool = False, tz: str | None 
                 d = d.replace(tzinfo=zone)
     except ValueError:
         raise AdMemoryError(f"{field} zamanı okunamadı: {v!r} (ISO biçimi: 2026-10-20 ya da 2026-10-20T14:30:00+03:00)")
-    if d > utcnow() + dt.timedelta(minutes=10):  # saat dilimi doğru çevrildiği için yalnızca küçük saat kayması payı
+    if future:
+        if d > utcnow() + dt.timedelta(days=FUTURE_LIMIT_DAYS):
+            raise AdMemoryError(f"{field} bir yıldan daha ileri olamaz: {v!r}")
+    elif d > utcnow() + dt.timedelta(minutes=10):  # saat dilimi doğru çevrildiği için yalnızca küçük saat kayması payı
         raise AdMemoryError(f"{field} gelecekte olamaz: {v!r}")
     return d.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -153,10 +166,14 @@ class DMMixin:
     def dm_thread_open(self, profile_id: int, channel: str, opened_at: str | None = None, campaign_id: int | None = None,
                        source: str = "unknown", source_evidence: str | None = None, meta_ad_id: str | None = None,
                        creative_key: str | None = None, segment: str = "unknown", intent: str = "other",
-                       quantity: int | None = None, note: str | None = None) -> dict:
+                       quantity: int | None = None, note: str | None = None, source_detail: str | None = None) -> dict:
         bid = self._brand_id(profile_id)
         _enum(channel, DM_CHANNELS, "channel")
         _enum(source, DM_SOURCES, "source")
+        _enum(source_detail, DM_SOURCE_DETAILS, "source_detail")
+        if source_detail and source != "organic":
+            raise AdMemoryError("source_detail (profil, gönderi, yorum, hikâye) yalnızca organik konuşmada yazılır; reklamın altındaki "
+                                "yorumdan gelen konuşma source='ad' ve kanıtıyla kaydedilir")
         _enum(segment, DM_SEGMENTS, "segment")
         _enum(intent, DM_INTENTS, "intent")
         pii_check(note, "not")
@@ -185,17 +202,18 @@ class DMMixin:
         ref = f"M-{n:04d}"
         now = now_iso()
         with self.tx():
-            tid = self.ex("""INSERT INTO dm_threads(brand_id,campaign_id,ref,channel,source,source_evidence,meta_ad_id,creative_key,segment,
-                             intent,status,quantity,opened_at,opened_date,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?, 'open', ?,?,?,?,?)""",
-                          (bid, campaign_id, ref, channel, source, (source_evidence or "").strip() or None, meta_ad_id, creative_key,
-                           segment, intent, q, opened, opened_day, now, now)).lastrowid
+            tid = self.ex("""INSERT INTO dm_threads(brand_id,campaign_id,ref,channel,source,source_detail,source_evidence,meta_ad_id,creative_key,
+                             segment,intent,status,quantity,opened_at,opened_date,created_at,updated_at)
+                             VALUES(?,?,?,?,?,?,?,?,?,?,?, 'open', ?,?,?,?,?)""",
+                          (bid, campaign_id, ref, channel, source, source_detail, (source_evidence or "").strip() or None, meta_ad_id,
+                           creative_key, segment, intent, q, opened, opened_day, now, now)).lastrowid
             self.ex("INSERT INTO dm_events(thread_id,at,kind,note,created_at) VALUES(?,?, 'opened', ?, ?)", (tid, opened, note, now))
         return self.q1("SELECT * FROM dm_threads WHERE id=?", (tid,))
 
     def dm_thread_event(self, profile_id: int, ref: str, event: str, at: str | None = None, amount: float | None = None,
                         quantity: int | None = None, currency: str | None = None, lost_reason: str | None = None,
                         paid_via: str | None = None, next_follow_up_at: str | None = None, segment: str | None = None,
-                        intent: str | None = None, note: str | None = None) -> dict:
+                        intent: str | None = None, note: str | None = None, valid_until: str | None = None) -> dict:
         t = self._dm_thread(profile_id, ref)
         if event not in TRANSITIONS and event not in STATELESS_EVENTS:
             raise AdMemoryError(f"olay: {' | '.join(list(TRANSITIONS) + list(STATELESS_EVENTS))}")
@@ -208,15 +226,25 @@ class DMMixin:
             when = t["opened_at"]  # açılış günüyle aynı gün, saatsiz: olay açılıştan sonra sayılır (gece yarısı değil)
         if when < t["opened_at"]:
             raise AdMemoryError("olay zamanı konuşmanın açılışından önce olamaz")
-        fu = _ts(next_follow_up_at, "next_follow_up_at", tz=tz) if next_follow_up_at else None
+        fu = _ts(next_follow_up_at, "next_follow_up_at", tz=tz, future=True) if next_follow_up_at else None
         if fu and fu < when and is_date_only(next_follow_up_at) and local_date(when, tz) == str(next_follow_up_at).strip():
             fu = when  # aynı gün, saatsiz takip: hemen takip listesine girer
         if fu and fu < when:
             raise AdMemoryError("sonraki takip zamanı olaydan önce olamaz")
+        vu = None
+        if valid_until:
+            if event != "quoted":
+                raise AdMemoryError("teklifin son geçerlilik tarihi (valid_until) yalnızca teklif (quoted) olayında yazılır")
+            vu = _ts(valid_until, "valid_until", tz=tz, future=True)
+            if is_date_only(valid_until):  # yalnızca tarih: o günün sonuna kadar geçerli (markanın saat dilimi)
+                vu = (parse_iso(vu) + dt.timedelta(days=1, seconds=-1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+            if vu < when:
+                raise AdMemoryError("teklifin son geçerlilik tarihi teklif zamanından önce olamaz")
         cur = currency_code(currency)
         amt = _pos_num(amount, "amount")
         qty = _pos_int(quantity, "quantity")
         sets: dict[str, Any] = {}
+        suggested = False
         if event in TRANSITIONS:
             allowed, target = TRANSITIONS[event]
             if t["status"] not in allowed:
@@ -240,10 +268,15 @@ class DMMixin:
                     sets["quote_amount"] = amt
                     if not (cur or t["currency"]):
                         raise AdMemoryError("teklif tutarı verildiyse para birimi (currency) gerekli")
+                if vu is not None:
+                    sets["quote_valid_until"] = vu
+                if fu is None:  # takip zamanı verilmediyse yerel öneri: alıcı türüne ve teklifin son gününe göre (2.10.24)
+                    fu = suggested_follow_up(when, segment or t["segment"], vu or t["quote_valid_until"], tz)
+                    suggested = True
             elif event == "reopened":
                 if t["status"] == "won" and not (note and note.strip()):
                     raise AdMemoryError("satışı geri açmak bir düzeltmedir: nedenini not olarak yazın (ör. 'yanlışlıkla satış girildi')")
-                sets.update(closed_at=None, lost_reason=None, paid_via=None, won_amount=None)
+                sets.update(closed_at=None, lost_reason=None, paid_via=None, won_amount=None, quote_valid_until=None)
         elif event == "responded":
             if t["first_response_at"] is None:
                 sets["first_response_at"] = when
@@ -264,7 +297,12 @@ class DMMixin:
             self.ex(f"UPDATE dm_threads SET {', '.join(f'{k}=?' for k in sets)} WHERE id=?", (*sets.values(), t["id"]))
             self.ex("INSERT INTO dm_events(thread_id,at,kind,amount,note,created_at) VALUES(?,?,?,?,?,?)",
                     (t["id"], when, event, amt, note, now_iso()))
-        return self.q1("SELECT * FROM dm_threads WHERE id=?", (t["id"],))
+        out = self.q1("SELECT * FROM dm_threads WHERE id=?", (t["id"],))
+        if suggested:
+            out["follow_up_suggested"] = True
+            out["follow_up_note"] = ("Takip zamanı verilmediği için önerilen tarih yazıldı (yerel öneri: bireysel 1, kurumsal ve bayi 3 gün; "
+                                     "teklifin son günü daha yakınsa o günün sabahı). Kullanıcıya söylenir; değiştirmek için follow_up olayı.")
+        return out
 
     # --- günlük toplam ---------------------------------------------------------------
     def dm_daily_set(self, profile_id: int, date: str, channel: str, conversations: int, from_ads: int | None = None,
@@ -324,27 +362,84 @@ class DMMixin:
         """Kişisel veri ve not içermeyen konuşma satırları; ulaşılan aşamalar olaylardan (kaybedilen konuşma da nitelikli olmuş olabilir)."""
         return self.qa("""SELECT t.ref, t.campaign_id, t.channel, t.source, t.meta_ad_id, t.creative_key, t.segment, t.intent, t.status,
                                   t.lost_reason, t.quantity, t.quote_amount, t.won_amount, t.currency, t.paid_via, t.opened_at, t.opened_date,
-                                  t.first_response_at, t.closed_at, t.next_follow_up_at,
+                                  t.first_response_at, t.closed_at, t.next_follow_up_at, t.source_detail, t.quote_valid_until,
                                   EXISTS(SELECT 1 FROM dm_events e WHERE e.thread_id=t.id AND e.kind IN ('qualified','quoted')) AS r_qualified,
                                   EXISTS(SELECT 1 FROM dm_events e WHERE e.thread_id=t.id AND e.kind IN ('quoted')) AS r_quoted
                            FROM dm_threads t WHERE t.brand_id=? AND t.opened_date BETWEEN ? AND ? ORDER BY t.opened_at""", (brand_id, lo, hi))
 
     def dm_follow_ups(self, profile_id: int, now: str | None = None) -> dict:
-        """Takip bekleyen açık konuşmalar: zamanı gelmiş takip ya da son olaydan bu yana STALE_AFTER_DAYS gün sessizlik (yerel)."""
+        """Takip listesi (2.10.24), markanın saat dilimindeki güne göre üç grup:
+        - overdue (gecikmiş): takip günü bugünden önce geçmiş;
+        - today (bugün): takip günü bugün, son olaydan bu yana STALE_AFTER_DAYS gün sessiz (ileri tarihli takip yazılmamışsa) ya da
+          teklifin son geçerlilik gününe QUOTE_EXPIRY_WARN_DAYS gün ya da daha az kalmış;
+        - this_week (bu hafta): takip günü önümüzdeki 7 gün içinde.
+        Her grupta teklif aşamasındakiler önce, sonra teklif tutarı büyükten küçüğe. `due` = gecikmiş + bugün (geriye uyum)."""
         bid = self._brand_id(profile_id)
+        tz = self._brand_tz(bid)
         ref_now = parse_iso(now) if now else utcnow()
-        out = []
+        today = local_date(ref_now.strftime("%Y-%m-%dT%H:%M:%SZ"), tz)
+        week_end = (dt.date.fromisoformat(today) + dt.timedelta(days=7)).isoformat()
+        groups: dict[str, list] = {"overdue": [], "today": [], "this_week": []}
         for t in self.qa("SELECT * FROM dm_threads WHERE brand_id=? AND status IN ('open','qualified','quoted','stale') ORDER BY opened_at",
                          (bid,)):
             last = self.q1("SELECT MAX(at) AS at FROM dm_events WHERE thread_id=?", (t["id"],))["at"] or t["opened_at"]
-            due = bool(t["next_follow_up_at"]) and parse_iso(t["next_follow_up_at"]) <= ref_now
-            # sessizlik yalnızca açık konuşmada; 'stale' işaretlenmiş konuşma yalnızca verilen takip zamanı gelince listeye girer
-            silent = t["status"] != "stale" and (ref_now - parse_iso(last)).days >= STALE_AFTER_DAYS
-            if due or silent:
-                out.append({"ref": t["ref"], "channel": t["channel"], "status": t["status"], "segment": t["segment"],
-                            "intent": t["intent"], "quote_amount": t["quote_amount"], "currency": t["currency"],
-                            "last_event_at": last, "reason": "takip zamanı geldi" if due else f"{STALE_AFTER_DAYS}+ gündür ses yok"})
-        return {"profile_id": int(profile_id), "due": out, "rule": f"yerel: {STALE_AFTER_DAYS} gün sessizlik ya da verilen takip zamanı"}
+            fu_day = local_date(t["next_follow_up_at"], tz) if t["next_follow_up_at"] else None
+            future_fu = bool(t["next_follow_up_at"]) and parse_iso(t["next_follow_up_at"]) > ref_now
+            # sessizlik yalnızca açık konuşmada ve ileri tarihli takip yazılmamışsa (kurumsal alıcıya verilen 2 haftalık süre listeyi
+            # doldurmaz); 'stale' işaretlenmiş konuşma yalnızca verilen takip zamanı gelince listeye girer
+            silent = t["status"] != "stale" and not future_fu and (ref_now - parse_iso(last)).days >= STALE_AFTER_DAYS
+            expires_in = None
+            if t["quote_valid_until"] and t["status"] == "quoted":
+                expires_in = (dt.date.fromisoformat(local_date(t["quote_valid_until"], tz)) - dt.date.fromisoformat(today)).days
+            reasons, group = [], None
+            if fu_day and fu_day < today:
+                group = "overdue"
+                reasons.append(f"takip zamanı geldi (günü geçti: {fu_day})")
+            elif fu_day == today:
+                group = "today"
+                reasons.append("takip günü bugün" if future_fu else "takip zamanı geldi")
+            if silent:
+                group = group or "today"
+                reasons.append(f"{STALE_AFTER_DAYS}+ gündür ses yok")
+            if expires_in is not None and expires_in <= QUOTE_EXPIRY_WARN_DAYS:
+                group = group if group == "overdue" else "today"
+                reasons.append("teklifin süresi doldu" if expires_in < 0 else
+                               ("teklifin son günü bugün" if expires_in == 0 else f"teklifin süresinin dolmasına {expires_in} gün var"))
+            if group is None and fu_day and today < fu_day <= week_end:
+                group = "this_week"
+                reasons.append(f"takip günü {fu_day}")
+            if group is None:
+                continue
+            groups[group].append({"ref": t["ref"], "channel": t["channel"], "status": t["status"], "segment": t["segment"],
+                                  "intent": t["intent"], "source": t["source"], "source_detail": t["source_detail"],
+                                  "quote_amount": t["quote_amount"], "currency": t["currency"],
+                                  "quote_valid_until": t["quote_valid_until"], "quote_expires_in_days": expires_in,
+                                  "next_follow_up_at": t["next_follow_up_at"], "last_event_at": last,
+                                  "reason": "; ".join(reasons)})
+        for g in groups.values():
+            g.sort(key=lambda r: (r["status"] != "quoted", -(r["quote_amount"] or 0), r["next_follow_up_at"] or r["last_event_at"]))
+        due = groups["overdue"] + groups["today"]
+        return {"profile_id": int(profile_id), "today": today, "groups": groups, "due": due,
+                "counts": {k: len(v) for k, v in groups.items()},
+                "quoted_due": sum(1 for r in due if r["status"] == "quoted"),
+                "rule": (f"yerel: takip günü geçen ya da bugün olan, {STALE_AFTER_DAYS} gün sessiz kalan (ileri tarihli takip yoksa) ya da son "
+                         f"geçerlilik gününe {QUOTE_EXPIRY_WARN_DAYS} gün kalan teklif; bu hafta = önümüzdeki 7 gün")}
+
+def suggested_follow_up(when_utc: str, segment: str | None, valid_until_utc: str | None, tz: str | None) -> str:
+    """Teklif sonrası önerilen takip zamanı (yerel öneri, 2.10.24): alıcı türüne göre gün sayısı; teklifin son günü daha yakınsa o günün
+    sabahı 10:00 (markanın saat dilimi), son gün teklif günüyse teklif zamanı (hemen takip listesine girer)."""
+    try:
+        zone = ZoneInfo(tz or "Europe/Istanbul")
+    except Exception:
+        zone = dt.timezone.utc
+    base = parse_iso(when_utc)
+    fu = base + dt.timedelta(days=QUOTE_FOLLOW_UP_DAYS.get(segment or "unknown", 2))
+    if valid_until_utc:
+        last_day = parse_iso(valid_until_utc).astimezone(zone).date()
+        morning = dt.datetime.combine(last_day, dt.time(10, 0), tzinfo=zone).astimezone(dt.timezone.utc)
+        if morning < fu:
+            fu = max(morning, base)
+    return fu.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def dm_funnel(threads: list[dict], daily: list[dict], campaign_id: int | None = None) -> dict:
@@ -393,6 +488,9 @@ def dm_funnel(threads: list[dict], daily: list[dict], campaign_id: int | None = 
            "median_first_response_min": round(resp[len(resp) // 2], 1) if resp else None,
            "lost_reasons": dict(sorted(lost.items(), key=lambda kv: -kv[1])),
            "segments": {s: sum(1 for t in threads if t["segment"] == s) for s in DM_SEGMENTS if any(t["segment"] == s for t in threads)},
+           # Kaynağa göre konuşma ve satış (2.10.24): organik paylaşımın katkısı takipçiyle değil "profilden / yorumdan gelen konuşma ve
+           # satış" ile ölçülür. Yalnızca tek tek kaydedilen konuşmalar (günlük toplamda kaynak ayrıntısı yok).
+           "by_source": _by_source(threads),
            "won_off_store": {"count": len(off_store), "revenue": {k: round(v, 2) for k, v in rev_off.items()}},
            "won_via_store_link": sum(1 for t in won_threads if t.get("paid_via") == "store_link"),
            "open_quote_pipeline": {k: round(v, 2) for k, v in pipeline.items()},
@@ -404,3 +502,13 @@ def dm_funnel(threads: list[dict], daily: list[dict], campaign_id: int | None = 
                                       "from_ad_evidence": sum(1 for t in ct if t["source"] == "ad"),
                                       "note": "yalnızca kanıtla kampanyaya bağlanan konuşmalar; günlük toplamlar kampanyaya bölünmez"}
     return out
+
+
+def _by_source(threads: list[dict]) -> dict:
+    out: dict[str, dict] = {}
+    for t in threads:
+        k = t["source"] if t["source"] != "organic" else f"organic:{t.get('source_detail') or 'unspecified'}"
+        b = out.setdefault(k, {"threads": 0, "won": 0})
+        b["threads"] += 1
+        b["won"] += 1 if t["status"] == "won" else 0
+    return dict(sorted(out.items()))

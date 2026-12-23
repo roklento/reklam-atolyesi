@@ -190,6 +190,25 @@ satırları. *Güven:* orta (birim testi; saha verisi yok).
 **Ders:** *Ne zaman:* bir denetim dış bir aracın çıktısını okuyorsa. *Ne yap:* araç başarısız olursa ya da beklenen satır gelmezse
 sonucu "temiz" değil "ölçülemedi" say. *Dayanak:* bu sürümün siyah kare/donma ve sarsıntı satırları. *Güven:* orta.
 
+## 2.10.24 (2026-12-23): teklif takibi, huni uyarısı, test sonrası talimatı ve organik "yapılmaz" kuralı
+
+**Değişiklikler**
+
+| Bileşen | Tür | Etkilenen vaka / hücre | Gerekçe | Gözlenen fark | Harcama farkı | Karar |
+|---|---|---|---|---|---|---|
+| `admem/s_dm.py` (`_ts` future), migration 011 | işleyiş (mesajla satış) | mesajla satan her ürün × her kullanıcı | Admin revizesi (madde 6) değerlendirilirken görüldü: ileri tarihli takip zamanı "gelecekte olamaz" diye reddediliyordu; takip tarihi alanı var ama kullanılamıyordu | İleri tarih kabul, bir yıldan uzak ret, olay zamanı yine geleceğe yazılamıyor | yok | yardım etti (test) |
+| `admem/s_dm.py` (`valid_until`, `suggested_follow_up`, `dm_follow_ups` grupları) | işleyiş (takip) | kurumsal/toplu satış, hizmet, yüksek fiyatlı ürün × her kullanıcı | Admin revizesi madde 6: unutulan kurumsal teklif kayıp satış; liste açılış sırasına göreydi, büyük teklif altta kalıyordu | Gecikmiş / bugün / bu hafta; teklif ve büyük tutar önce; ileri takipli konuşma "sessiz" sayılmıyor; son gününe yakın teklif öne çıkıyor | yok | ölçülecek (sahada takip edilen teklif oranı) |
+| `admem/s_dm.py` (`source_detail`, `by_source`) | işleyiş (ölçüm) | organik paylaşım yapan her kullanıcı | Admin revizesi madde 10: organik işin ölçütü takipçi değil profilden ve yorumdan gelen konuşma ve satış; "organik" tek değerdi | Kaynak ayrıntısı yalnızca organikte; özet kaynağa göre konuşma ve satış veriyor | yok | ölçülecek |
+| `admem/s_creative.py` (`_all_bofu_warning`), `skills/concepts` | uzman bilgisi (huni) | yeni hesap, düşünülerek alınan ürün × ilk kez reklam veren | Admin revizesi madde 9: aşama alanı 1.9.0'dan beri vardı; eksik olan, bütün fikirler "almaya yakın" iken uyarıydı | Uyarı çıkıyor, kapı engellenmiyor; kartsız ya da karışık turda sessiz | yok | ölçülecek |
+| `skills/launch-pack`, `templates/reports/yayin-paketi.md`, `skills/coach`, `ref-legal-tr-meta` §7 | uzman bilgisi (Meta kuralı) | 2. ve sonraki turlar × her kullanıcı | Admin revizesi madde 8; Meta yardım sayfası 2026-12-23'te okundu: test reklamları test bitince kendiliğinden durmaz, kazanana bütçe kaymaz | Paket test sonrası adımları yazıyor; koçluk test sonrası harcamayı listeliyor, kapatma kararı kullanıcıda | yok | ölçülecek |
+| `skills/organic` ("Yapılmaz") | kural | organik destek isteyen her kullanıcı | Admin revizesi madde 10: plugin bunları zaten yapmıyordu ama yazılı kural yoktu | Kural metinde (test) | yok | nötr |
+
+**Sahada:** henüz yok.
+
+**Ders:** *Ne zaman:* bir revize "alan eksik" dediğinde. *Ne yap:* önce alanın var olup olmadığına, sonra gerçekten kullanılabilir olup
+olmadığına bak (doğrulama kuralı alanı işlemez bırakmış olabilir). *Dayanak:* takip tarihi alanı vardı ama ileri tarih reddediliyordu.
+*Güven:* orta.
+
 ## 2.10.23 (2026-12-03): yazı tipi ve sahne önbelleği
 
 **Değişiklikler**

@@ -1,6 +1,6 @@
 {
  "name": "reklam-atolyesi",
- "plugin_version": "2.10.23",
+ "plugin_version": "2.10.24",
  "spec_version": "1.4",
  "capabilities": [
   "Profil yönetimi: birden çok marka/reklam hesabı ve ürün; profil yalıtımı",
@@ -155,7 +155,7 @@
    "name": "coach",
    "kind": "stage",
    "description": "reklam-atolyesi S16 koçluk — değişmez girdi kopyasından Beta-Binom/Gamma analizi, hüküm dili, sahne kaybı, rekabet bağlamı, grafikler, kararlar ve Ads Manager uygulama listesi. Kapılı.",
-   "sha256": "d73ca1b012a162592c516558826fd2368dc53a83b90c8bfefa14965ee33011f0"
+   "sha256": "537dfab3e73b4d08c754415858f9ddb7666c2c6053dccda5ff13cf3c59b6564f"
   },
   {
    "name": "competitor-analysis",
@@ -173,7 +173,7 @@
    "name": "concepts",
    "kind": "stage",
    "description": "reklam-atolyesi S03 konsept görüşmesi — ürün, veri, rakip haritası ve strateji çerçevesinde kullanıcıyla birlikte konsept ve kime konuştuğu, hook (4 parça; keşifte konsept başına tek test hook'u), ses niyeti, hipotez ve çekim yolu kararı. Kapılı.",
-   "sha256": "c9da9b6f80584a66f45e379a9f67a227397c73921feab51e0df7b574554a0b00"
+   "sha256": "3649a6e09925dc03bf9a127bb40dae8e6ebcc624124d0b602dc558f0c317efa2"
   },
   {
    "name": "data-connection",
@@ -185,7 +185,7 @@
    "name": "dm-sales",
    "kind": "module",
    "description": "reklam-atolyesi mesajla satış — Instagram DM, WhatsApp, Messenger, telefon ve diğer kanallardan gelen konuşmaların kişisel veri tutmadan kaydı (tek tek ya da günlük toplam), konuşma → nitelikli → teklif → satış hunisi, cevap ve teklif taslakları, takip listesi, kampanya bağı yalnızca kanıtla.",
-   "sha256": "4720d8b2d3f0b595332f28da9d2d797f0646fe7c7ba5c0dc40ec1fb7836516f6"
+   "sha256": "af49fa3e396a419fdd6031c4eb3632a100ebf2f05196682a7b27e6fba5f990e2"
   },
   {
    "name": "ingest",
@@ -197,7 +197,7 @@
    "name": "launch-pack",
    "kind": "stage",
    "description": "reklam-atolyesi S14 yayın paketi — reklam adları, metinler, Ads Manager kurulum talimatı, harcama/risk sınırları, AI açıklaması, takvim; insan yayınından sonra launch_confirm. Kapılı.",
-   "sha256": "9f3612c426d9891e1548957436bf281951df3dcc0e7e25df72ea6bc9aba36198"
+   "sha256": "be640d351c73eec624fff58051d16d6f501175350d5cebd4a37c9f770e37f7dc"
   },
   {
    "name": "learn",
@@ -233,7 +233,7 @@
    "name": "organic",
    "kind": "module",
    "description": "reklam-atolyesi organik destek — reklam için çekilip kullanılmamış iyi kliplerden, kazanan reklamlardan ve konuşma çekimlerinden organik paylaşım adayları, haftalık takvim ve açıklama taslakları. Paylaşım yapılmaz; reklam kararlarına girmez.",
-   "sha256": "125a31df57d756490e729eba3f1a8bf169da761f5bd541bc5dade44dc56332ec"
+   "sha256": "34a083d0acad06fdb7f2f1abe5ffad23aa8f36db0e2278820b4917020d7c56a8"
   },
   {
    "name": "product-onboarding",
@@ -263,7 +263,7 @@
    "name": "ref-legal-tr-meta",
    "kind": "reference",
    "description": "reklam-atolyesi yasal başvuru — Ticari Reklam Yönetmeliği (2026 değişikliği, karşılaştırmalı reklam), TTK haksız rekabet, iddia/fiyat/izin kuralları, Meta AI açıklaması, Meta platform kuralları kaynak protokolü (§7), Meta reklam standartları (§8), lisanslar.",
-   "sha256": "331aaf0cbebb5446ac36f0f72d012e2d5d13aa6c73367974f857e7f381d69e36"
+   "sha256": "86bf76ba591e4b746b89a2583e67a39c704177bd5b3bfe39f279bb0ad2eda87f"
   },
   {
    "name": "ref-metrics-math",
@@ -926,21 +926,21 @@
   "templates/reports/hesap-sagligi.md": "16ce09f22515d32c7d58b0cdcae8e8fd37dff58b646dc408a471c4aa47b8dc85",
   "templates/reports/rakip-analizi.md": "2d20af5150a38afa940ed28da4d3bd9d7633fd538dac572e8353b13fb7b1b48e",
   "templates/reports/strategy.md": "dc01ca4bc65f6cf41ee1952625f52182f8a812ca30c72da2c35eeeb9815c0606",
-  "templates/reports/yayin-paketi.md": "466ba827330b0d4063639bb89153fe8aa4ab1e3b60cddacab8ab6ec61bb49648",
+  "templates/reports/yayin-paketi.md": "d22fed16bea12f49daa3529b2a752403053810f2fa5d78240a60699e0c89cc5f",
   "templates/style.json": "3916baa82f3f8d5e57d5ee0c2ec1dd0d370bcc3c76f4c2bcda801d512087bb8a",
   "templates/voices/okunus-genel.json": "ac33f767afe406c8a25b96d8dbd0524c4fd299d25948248426150bff022af288",
   "templates/voices/voices.json": "33f8a3c58480511df1b7d7f0ad15bcecc84d673125e245d112d2bc85a543ab11"
  },
  "tests": {
   "pytest": {
-   "passed": 981,
+   "passed": 993,
    "failed": 0,
    "skipped": 13,
    "returncode": 0,
-   "summary": "981 passed, 13 skipped",
+   "summary": "993 passed, 13 skipped",
    "known_environment_failures": [],
    "command": "<py> -m pytest tests -q -p no:cacheprovider",
-   "at": "2026-12-03",
+   "at": "2026-12-23",
    "platform": "linux"
   },
   "smoke": {
@@ -1402,7 +1402,7 @@
  ],
  "neutrality_audit": {
   "status": "clean",
-  "auditor": "bağımsız ajan (general-purpose; üretimi yapmamış), 6 tur; 1.4.1–1.4.3 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 1.4.4 farkları: Codex değişikliği yapan oturum; 1.4.5 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 1.4.6 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 1.4.7 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 1.4.8 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 1.4.8 ses/düzeltme farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 1.6.0 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 1.7.0 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 1.8.0 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 1.9.0 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.0.0 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.1.0 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.2.0 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.3.0 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.5.0 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.5.0 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.6.0 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.7.0 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.8.0 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.9.0 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.10.0 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.10.0 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.10.3 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.10.4 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.10.5 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.10.7 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.10.8 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.10.9 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.10.9 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.10.10 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.10.11 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.10.12 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.10.13 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.10.14 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.10.15 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.10.16 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.10.17 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.10.18 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.10.19 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.10.20 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.10.21 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.10.22 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.10.23 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma",
+  "auditor": "bağımsız ajan (general-purpose; üretimi yapmamış), 6 tur; 1.4.1–1.4.3 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 1.4.4 farkları: Codex değişikliği yapan oturum; 1.4.5 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 1.4.6 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 1.4.7 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 1.4.8 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 1.4.8 ses/düzeltme farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 1.6.0 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 1.7.0 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 1.8.0 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 1.9.0 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.0.0 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.1.0 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.2.0 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.3.0 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.5.0 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.5.0 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.6.0 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.7.0 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.8.0 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.9.0 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.10.0 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.10.0 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.10.3 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.10.4 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.10.5 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.10.7 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.10.8 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.10.9 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.10.9 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.10.10 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.10.11 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.10.12 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.10.13 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.10.14 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.10.15 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.10.16 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.10.17 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.10.18 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.10.19 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.10.20 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.10.21 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.10.22 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.10.23 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma; 2.10.24 farkları: değişikliği yapan oturum (Claude) — otomatik tarama + satır satır okuma",
   "rounds": [
    {
     "scope": "kurulum: bütün plugin",
@@ -1828,6 +1828,13 @@
     "kusur": 0,
     "not": 0,
     "method": "marka/ürün/hesap kimliği, kişi adı, makine yolu ve e-posta için otomatik tarama (eşleşme yok; yalnız yayın belgesindeki dağıtım deposu adı); fark satır satır okundu; testlerdeki yazı tipi adı sentetiktir"
+   },
+   {
+    "scope": "2.10.24: teklif takibi (ileri tarihli takip, son geçerlilik, önerilen takip, üç gruplu liste, organik kaynak ayrıntısı), huni uyarısı, kreatif testi sonrası talimatı, organik yapılmaz kuralı, migration 011",
+    "files_reviewed": 18,
+    "kusur": 0,
+    "not": 0,
+    "method": "marka/ürün/hesap kimliği, kişi adı, makine yolu ve e-posta için otomatik tarama (eşleşme yok; yalnız yayın belgesindeki dağıtım deposu adı); fark satır satır okundu; testlerdeki veriler sentetiktir"
    }
   ],
   "remaining_defects": [],
@@ -1838,21 +1845,21 @@
    }
   ],
   "component_hashes": {
-   "plugin_json": "89609db1e34ddca437fe548e3048b4f405629028720f570ed2c62225162ec8b2",
+   "plugin_json": "b73d0272520d5c451b63f8df42ee34fbf4eee2351b7e984436f379c44674bf0e",
    "mcp_json": "5d79dcdbdcdf16fbebb4acf15f67f3e3edbc0a6705d8cbe7501f76979a42f5de",
-   "skills": "5ddcb06825cc8973645dadf42248df3234934d909e6f6d53155444b2ee3b7527",
+   "skills": "539c6674567aa627d3ea9c09c642f20db9428be201e6420c073dfc61ac6bfab5",
    "agents": "0cb99af9321f1e629b1062729df624ed6f5e3f45c4830dd9557c8dce9b69e0db",
    "commands": "dc15eb66cd7d2060d019ebf6ef613f0a3f4aca138f212037a92b24a2980463ce",
    "workflows": "ac1005215b3300b5d386e9fbdc4f1b6e9253b314cb367c257a0df0bb8e83d0f2",
    "hooks": "7accb69a3186f5aae745fba0306e42c8a6992862d92fa138e54d5b6c4d92fa05",
-   "ad_memory": "90919908f02ae3f5e55447cc2229d04f8e8c28f4c352b1c1fa6e2e8d60a2932f",
+   "ad_memory": "c6354535273323bd45d616097c20c35ef6a5689e3f817609c4ed70724e13e861",
    "scripts": "2b5e9b0b20c52ea54c1fb30104c114906f34ac7b8710940ccfe45a84184ebe7f",
-   "templates": "5f1abdba1a33124d34cdf4eb0864a7aba2b26f9c327a8f7b4b5f37ed286056e2",
+   "templates": "ba71bed5eedeb80e2e3f26b73c316a6eecf149555a29820981131ea1a581991e",
    "vendor_skills": "4a40ea830f898c6df297ada7187782e6635dfe6c26576e3403c09c92d18940af",
    "rules": "6301e0387523175e2e68eff87f5461f5a7179560fa0f1e4e8f7bf120b0d1341a",
-   "evals": "8b62b56b0ce14767dafb8220fbcea082bc9c546a2a2d6523a4a211398df8c2ba"
+   "evals": "2d336f439d99c080c911fb37704189dc678981230f2cae268fba6bc99896da0a"
   },
-  "checked_at": "2026-12-03"
+  "checked_at": "2026-12-23"
  },
  "live_checks": [
   {
@@ -2009,19 +2016,19 @@
   }
  ],
  "component_hashes": {
-  "plugin_json": "89609db1e34ddca437fe548e3048b4f405629028720f570ed2c62225162ec8b2",
+  "plugin_json": "b73d0272520d5c451b63f8df42ee34fbf4eee2351b7e984436f379c44674bf0e",
   "mcp_json": "5d79dcdbdcdf16fbebb4acf15f67f3e3edbc0a6705d8cbe7501f76979a42f5de",
-  "skills": "5ddcb06825cc8973645dadf42248df3234934d909e6f6d53155444b2ee3b7527",
+  "skills": "539c6674567aa627d3ea9c09c642f20db9428be201e6420c073dfc61ac6bfab5",
   "agents": "0cb99af9321f1e629b1062729df624ed6f5e3f45c4830dd9557c8dce9b69e0db",
   "commands": "dc15eb66cd7d2060d019ebf6ef613f0a3f4aca138f212037a92b24a2980463ce",
   "workflows": "ac1005215b3300b5d386e9fbdc4f1b6e9253b314cb367c257a0df0bb8e83d0f2",
   "hooks": "7accb69a3186f5aae745fba0306e42c8a6992862d92fa138e54d5b6c4d92fa05",
-  "ad_memory": "90919908f02ae3f5e55447cc2229d04f8e8c28f4c352b1c1fa6e2e8d60a2932f",
+  "ad_memory": "c6354535273323bd45d616097c20c35ef6a5689e3f817609c4ed70724e13e861",
   "scripts": "2b5e9b0b20c52ea54c1fb30104c114906f34ac7b8710940ccfe45a84184ebe7f",
-  "templates": "5f1abdba1a33124d34cdf4eb0864a7aba2b26f9c327a8f7b4b5f37ed286056e2",
+  "templates": "ba71bed5eedeb80e2e3f26b73c316a6eecf149555a29820981131ea1a581991e",
   "vendor_skills": "4a40ea830f898c6df297ada7187782e6635dfe6c26576e3403c09c92d18940af",
   "rules": "6301e0387523175e2e68eff87f5461f5a7179560fa0f1e4e8f7bf120b0d1341a",
-  "evals": "8b62b56b0ce14767dafb8220fbcea082bc9c546a2a2d6523a4a211398df8c2ba"
+  "evals": "2d336f439d99c080c911fb37704189dc678981230f2cae268fba6bc99896da0a"
  },
  "notes": "Canlı (C) maddeler ilk açılışta bekliyor; sonuçlar data_dir veritabanında settings.runtime_verification_json'da tutulur. Kuruluma/makineye özgü kullanıcı kararlı sapmalar (ör. disk alanı) settings.install_deviations_json'dadır."
 }
