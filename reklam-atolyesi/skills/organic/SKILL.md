@@ -1,6 +1,6 @@
 ---
 name: organic
-description: "reklam-atolyesi organik destek — reklam için çekilip kullanılmamış iyi kliplerden, kazanan reklamlardan ve konuşma çekimlerinden organik paylaşım adayları, haftalık takvim ve açıklama taslakları. Paylaşım yapılmaz; reklam kararlarına girmez."
+description: "reklam-atolyesi organik destek — reklam için çekilip kullanılmamış iyi kliplerden, kazanan reklamlardan ve konuşma çekimlerinden organik paylaşım adayları, ürün türüne göre ayrı organik içerik fikirleri (yapılış, çalışma yeri, sık gelen soru), haftalık takvim, açıklama taslakları ve yorum cevap taslakları. Paylaşım ve gönderim yapılmaz; reklam kararlarına girmez."
 ---
 
 # organic — Organik destek (1.5.0)
@@ -31,10 +31,20 @@ Yok.
 ## Adımlar
 1. **Adaylar:** `asset_query` sonucu `analysis/organic/assets.json` olarak yazılır →
    `PY PR/scripts/organic/candidates.py --assets analysis/organic/assets.json [--analysis reports/c<n>-analysis-v<k>.json]
-   [--speech-dir analysis/speech] --consent analysis/organic/consent.json --per-week <2–4> --start <tarih> --out analysis/organic/organik.json`
+   [--speech-dir analysis/speech] --consent analysis/organic/consent.json --per-week <2–4> --start <tarih>
+   [--product-type physical|handmade|digital|service] [--seasonal] --out analysis/organic/organik.json`
    (`consent.json` = `consent_query(profile_id)` sonucu: izni olmayan ya da **geri çekilmiş** kişili klipler aday olmaz).
    Sıra: kazanan reklam (koçlukta "büyüt/tut" + kanıt) → konuşma çekimi (en az 12 sözcük) → kullanılmamış klip (puan ≥ 0,6, aralık
    ≥ 3 sn). Elenenler gerekçesiyle sayılır (reklamda kullanıldı, düşük puan, izinsiz kişi, kısa).
+1a. **Ayrı organik fikirler (2.10.25):** reklam kliplerinden kendiliğinden çıkmayan, güven veren içerikler. Ürün türü kayıttan güvenle
+   ayrılmaz: ürün hizmetse (`products.kind="service"`) `service`; değilse kullanıcıya bir kez sorulur: "Ürünün el yapımı mı, hazır
+   (fabrika) ürünü mü, yoksa dijital mi?" Cevap profile hafızasına yazılır, tekrar sorulmaz. Sezonluk ürün için `--seasonal`. Betik
+   türe göre fikir listesi verir (`ideas`: el yapımında yapılış ve çalışma yeri, hazır üründe yakın plan ayrıntı ve kullanım anı,
+   dijitalde ekran kaydı ve kullanım ipucu, hizmette işin yapılışı ve ekip; hepsinde sık gelen soru ve kamera arkası). Fikirler yeni
+   çekim ister: mevcut klipler takvimi doldurmuyorsa boş günlere girer (`needs_shoot`). Her fikir kullanıcıya üç bilgiyle söylenir:
+   ne çekilir, neden güven verir, kaç saniye. Kişi görünüyorsa izin alınır; iddia yalnızca ürün kartından; atölyesi olmayan işe atölye
+   önerilmez (betik türe göre seçer). Bir sonraki reklam çekiminde aynı günde çekilebilecek 2–3 fikir, çekim rehberinin "Organik için
+   kısa çekimler" bölümüne de girer (`shoot-guide`).
 2. **Biçim:** kullanılmamış klip → 7–15 sn dikey kısa video (`compose` hızlı yolu, efekt bütçesi düşük, altyazı `keyword`); konuşma →
    `asr_local.py cuts` ile temizlenmiş kısa anlatım; kazanan reklam → gönderi zaten profildeyse yeniden paylaşılmaz.
 3. **Açıklama taslakları:** her aday için 1 taslak: ilk cümle ne gösterdiği, tek yönlendirme (profildeki bağlantı / DM / randevu), 3–5
@@ -45,18 +55,37 @@ Yok.
    (bağlantı / DM / WhatsApp / randevu); görünmez karakterler temizlenir. Uyarılar düzeltilip taslaklar sohbette verilir, kaydedilmez.
 4. **Takvim:** haftada 2–4 paylaşım (profil kontrolündeki sıklığa göre); tarih listesi kullanıcıya. Paylaşılan aday
    `asset_mark_used(profile_id, asset_id, creative_key="organic:<tarih>", role="organic")` ile işaretlenir (bir klip iki kez önerilmez).
+4a. **Yorum cevap taslakları (2.10.25):** plugin yorum okumaz ve yorum yazmaz; bağlantı yalnızca yorum sayısını verir. Kullanıcı
+   yorumları yapıştırır ya da ekran görüntüsünü verir. Yorum metinleri ve kullanıcı adları kaydedilmez, dosyaya yazılmaz; taslaklar
+   yalnızca sohbette verilir, gönderimi kullanıcı yapar. Her yorum önce bir türe ayrılır, sonra türüne göre taslak yazılır:
+   - **Satın almaya yakın soru** (fiyat, teslim süresi, kargo, stok, beden ya da ölçü, kişiselleştirme, toplu sipariş): kısa ve kibar
+     açık cevap, bilinen gerçekle (fiyat satış sayfasıyla aynı, teslim ve stok ürün kartından; bilinmeyen `{{teslim süresi}}` gibi yer
+     tutucuyla). Kişisel bilgi gereken her şey için mesaja davet: "Detayları mesajla yazabilir misin?" Bu yorumlar listenin başında
+     gösterilir. Kişi mesaja geçerse konuşma `dm_thread_open(..., source="organic", source_detail="comment")` ile açılır (reklamın
+     altındaki yorumdan geldiyse `source="ad"` ve kanıtı).
+   - **Övgü ya da teşekkür:** kısa, samimi teşekkür; her övgüye aynı cümle yazılmaz.
+   - **Şikâyet ya da sorun:** önce özür ya da anlayış, savunma ve tartışma yok, çözüm için mesaja davet; sipariş ayrıntısı ve kişisel
+     bilgi açıkta istenmez. Ürün hakkında doğruluğu bilinmeyen bir iddiaya karşı iddia yazılmaz.
+   - **Genel soru ya da sohbet:** kısa cevap; uygunsa profildeki bağlantıya yönlendirme.
+   - **Reklam, spam ya da hakaret:** cevap yazılmaz; gizleme ya da silme kararı kullanıcınındır.
+   Taslaklar marka sesiyle, tek bir sonraki adımla biter; sahte aciliyet, kanıtsız iddia, rakibi kötüleme yok (`ref-legal-tr-meta`).
+   Düzenlenen sektörde (`service_json.regulated_sector`) sağlık ya da sonuç vaadi yazılmaz. Otomatik cevap ya da toplu cevap kurulmaz.
 5. **İzleme:** sonraki profil kontrolünde organik paylaşımların beğeni/yorum ortancası türlere göre okunur; yalnızca organik planı
    ayarlamak için kullanılır.
 
 ## Çıktılar
-`analysis/organic/organik.json` (adaylar, elenenler, takvim), sohbette açıklama taslakları, kullanılan kliplerin işareti.
+`analysis/organic/organik.json` (adaylar, ayrı organik fikirler, elenenler, takvim), sohbette açıklama ve yorum cevap taslakları,
+kullanılan kliplerin işareti.
 
 ## Kontroller
 - Paylaşım yapılmadı; organik veri reklam kararlarına girmedi.
 - İzinsiz kişili klip aday olmadı; iddialar ürün kartındakilerle sınırlı.
 - Reklamda kullanılmış klip "kullanılmamış" diye önerilmedi.
+- Organik fikirler ürün türüne uygun; tür bilinmiyorsa soruldu, tahmin edilmedi.
+- Yorum metni ve kullanıcı adı kaydedilmedi; yorum taslaklarında bilinmeyen bilgi yer tutucuyla bırakıldı; gönderim kullanıcıda.
 
 ## Kapı mesajı
 "Reklam dışındaki normal paylaşımların için N fikir çıkardım: K tanesi iyi sonuç veren reklamlardan, T tanesi müşteri
-konuşmalarından, U tanesi henüz kullanılmamış videolardan. Bu hafta için 3 paylaşım tarihi ve metin taslakları hazır. Hangilerini
-hazırlayayım?"
+konuşmalarından, U tanesi henüz kullanılmamış videolardan. Ayrıca F fikir var; bunlar için kısa bir çekim gerekiyor. Bu hafta
+için 3 paylaşım tarihi ve metin taslakları hazır. Hangilerini hazırlayayım? Gelen yorumlara cevap yazmamı istersen yorumları buraya
+yapıştırabilirsin."

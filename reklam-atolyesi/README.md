@@ -1,4 +1,4 @@
-# Reklam Atölyesi (reklam-atolyesi) · 2.10.24
+# Reklam Atölyesi (reklam-atolyesi) · 2.10.25
 
 Meta video reklamlarını **rakip analiziyle stratejiden yayın paketine** kadar üreten, yayındaki reklamları matematikle okuyup koçluk
 yapan ve her turda öğrenen bir Claude Code plugin'i. Marka, reklam hesabı ve ürünler **profil verisidir**; plugin kodu markadan bağımsızdır.
@@ -97,6 +97,17 @@ Kaynak: https://code.claude.com/docs/en/hooks#posttoolusefailure
 Python/Claude başlayamıyorsa hook çalışamaz; kullanıcı ekrandaki hatayı iletir. Arka plan log izleyicisi yoktur.
 
 ## Sürüm notları
+**2.10.25** — yorum cevap taslakları ve ürün türüne göre organik içerik fikirleri (admin revizesi, 10. madde)
+- Migration yok, yeni bağımlılık yok. Müşteri paketi değişmedi (ZIP yeniden gönderilmez).
+- **Organik fikirler (`scripts/organic/candidates.py`):** `--product-type physical|handmade|digital|service` ve `--seasonal` ile reklam
+  kliplerinden kendiliğinden çıkmayan, güven veren içerik fikirleri (`ideas`: yapılış, çalışma yeri, yakın plan ayrıntı, ekran kaydı,
+  işin yapılışı, sık gelen soru, kamera arkası). Tür bilinmiyorsa fikir üretilmez, kullanıcıya sorulur. Klipler iki haftayı
+  doldurmuyorsa boş günlere çekim isteyen fikirler girer.
+- **Yorum cevap taslakları (`skills/organic` 4a):** kullanıcının yapıştırdığı yorumlar türe ayrılır (satın almaya yakın soru, övgü,
+  şikâyet, genel soru, spam); taslaklar sohbette verilir, yorum ve kullanıcı adı kaydedilmez, gönderimi kullanıcı yapar. Mesaja geçen
+  kişi `source_detail="comment"` ile kaydedilir.
+- **Çekim rehberi:** isteğe bağlı "Organik için kısa çekimler" bölümü (çekim menüsüne girmez).
+
 **2.10.24** — teklif takibi, huni uyarısı, test sonrası talimatı ve organik "yapılmaz" kuralı (admin revizesi, 6–10. maddeler)
 - **Migration 011** (`dm_threads.quote_valid_until`, `source_detail`; yalnızca sütun ekler). Yeni bağımlılık yok. Müşteri paketi
   değişmedi (ZIP yeniden gönderilmez); güncelleyici migration'ı uygular.

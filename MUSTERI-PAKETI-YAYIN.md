@@ -1,4 +1,4 @@
-# Müşteri paketi — 2.10.24
+# Müşteri paketi — 2.10.25
 
 `musteri-paketi/` müşteriye gönderilir: ilk kurulum `kur.cmd`, sonraki güncellemeler `guncelle.cmd`. Yarıda kalmış (doğrulaması
 tamamlanmamış) ilk kurulumda `kur.cmd` kayıtlı veri klasörüyle kaldığı yerden sürer (2.0.0).
@@ -17,10 +17,13 @@ Loglar otomatik gönderilmez; otomatik geri alma yapılmaz. Yedekler `backups`, 
 
 ## Yayın
 
-Dağıtım hedefi: `roklento/reklam-atolyesi` deposunun `main` dalı, sürüm **2.10.24**.
+Dağıtım hedefi: `roklento/reklam-atolyesi` deposunun `main` dalı, sürüm **2.10.25**.
 Müşteri güncelleyicisi bu depoda yayımlanan sürümü alır.
 Güncelleyici, yeni hata bildirimi kodu bulunmayan eski sürüme gelirse başarı demek yerine açıklayıcı hata verir.
 Sonraki yayınlarda plugin sürümünü artırın ve manifesti güncel tutun.
+2.10.25 migration içermez, yeni bağımlılık yok. Müşteri paketi değişmedi (ZIP yeniden gönderilmez). Müşterinin gördüğü
+değişiklik: gelen yorumlar yapıştırılınca her birine cevap taslağı hazırlanır; satın almaya yakın sorular öne alınır. Normal paylaşımlar
+için ürünün türüne göre çekim fikirleri önerilir (yapılış, çalışma yeri, sık gelen soru gibi).
 2.10.24 bir migration içerir (011, yalnızca iki yeni alan; güncelleyici kendisi uygular), yeni bağımlılık yok. Müşteri paketi
 değişmedi (ZIP yeniden gönderilmez). Müşterinin gördüğü değişiklik: takip tarihi ileri bir gün olarak yazılabiliyor. Teklife son
 geçerlilik günü yazılıyor ve takip tarihi önerilir. Takip listesi "gecikmiş, bugün, bu hafta" diye ayrılıyor. Bir kişinin profilden mi
