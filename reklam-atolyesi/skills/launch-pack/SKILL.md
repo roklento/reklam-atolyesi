@@ -39,6 +39,12 @@ Yok.
      Hükümler "Meta'nın dağıtımı altında".
    - **Sonraki turlar (`creative_test`):** aynı reklam setinde, yayındaki bir reklamdan başlatılan Meta kreatif testi; yeni konseptler
      test reklamı (araç sınırı içinde); test bütçesi ≤ `exploration_share` (plugin'in yerel üst sınırı 0,2; Meta'nın resmi önerisi de en fazla %20, §7); 2–7 test reklamı (resmi; hesabın Ads Manager ekranında doğrulanır); test başlayınca değiştirilemez; süre 7 gün (ya da S02'nin seçtiği); "En yüksek hacim".
+     **Test bitince (2.10.24; resmi, §7):** test reklamları aynı kampanyada, asıl bütçeyle, eski reklamların yanında yayında kalır;
+     Meta sonuca göre hiçbir şeyi kendiliğinden değiştirmez, kazanana bütçe kaydırmaz, reklamlar kullanıcı kapatana ya da setin bitiş
+     tarihine kadar sürer. Test reklamları yayımlandığı anda başlar; testin takvimi yalnızca sonucun ölçüldüğü günlerdir. Paket bu
+     yüzden "test bitince" adımlarını yazar: sonuç e-postası ve Deneyler bölümü (güven düzeyi yoktur) okunur, koçluk raporu beklenir,
+     kazanan büyütme katmanına mevcut gönderiyle taşınır; testten sonra harcama almaya devam eden deneme reklamlarından hangilerinin
+     kapanacağına kullanıcı karar verir (koçluk bunları harcama ve sonuçla listeler, kapatmayı kendisi önermez).
      Maliyet hedefi/teklif sınırı/ROAS hedefi kreatif testi engeller. Test dışında konsept başına ayrı set (ABO) desteklenmez: bütçeyi
      parçalar ve her set ayrı öğrenir (çok set → daha az öğrenme, resmi; §7); eşit harcama da kontrollü karşılaştırma değildir. Ayrı
      hücreler yalnızca aşağıdaki Meta A/B testi içinde geçerlidir.

@@ -1,4 +1,4 @@
-# Reklam Atölyesi (reklam-atolyesi) · 2.10.23
+# Reklam Atölyesi (reklam-atolyesi) · 2.10.24
 
 Meta video reklamlarını **rakip analiziyle stratejiden yayın paketine** kadar üreten, yayındaki reklamları matematikle okuyup koçluk
 yapan ve her turda öğrenen bir Claude Code plugin'i. Marka, reklam hesabı ve ürünler **profil verisidir**; plugin kodu markadan bağımsızdır.
@@ -97,6 +97,22 @@ Kaynak: https://code.claude.com/docs/en/hooks#posttoolusefailure
 Python/Claude başlayamıyorsa hook çalışamaz; kullanıcı ekrandaki hatayı iletir. Arka plan log izleyicisi yoktur.
 
 ## Sürüm notları
+**2.10.24** — teklif takibi, huni uyarısı, test sonrası talimatı ve organik "yapılmaz" kuralı (admin revizesi, 6–10. maddeler)
+- **Migration 011** (`dm_threads.quote_valid_until`, `source_detail`; yalnızca sütun ekler). Yeni bağımlılık yok. Müşteri paketi
+  değişmedi (ZIP yeniden gönderilmez); güncelleyici migration'ı uygular.
+- **Teklif takibi (`s_dm`):** ileri tarihli takip zamanı artık kabul ediliyor (önceden "gelecekte olamaz" diye reddediliyordu; takip
+  tarihi pratikte kullanılamıyordu). Teklife son geçerlilik günü (`valid_until`) yazılır. Takip zamanı verilmeyen teklife alıcı türüne
+  göre takip önerilir (yerel: bireysel 1, kurumsal ve bayi 3 gün; son gün daha yakınsa o günün sabahı). `dm_follow_ups` gecikmiş,
+  bugün ve bu hafta diye ayırır; teklif aşaması ve büyük tutar önce; ileri tarihli takibi olan konuşma "sessiz" diye listeye düşmez;
+  son gününe 2 gün kalan teklif bugün grubunda.
+- **Organik kaynak:** `source_detail` (profil, gönderi, yorum, hikâye; yalnızca organik). `dm_summary.by_source` konuşma ve satışı
+  kaynağa göre verir; organik işin ölçütü takipçi değil bu sayıdır.
+- **Huni uyarısı (`concept_diversity_check.warnings`):** normal turda bütün test fikirleri "almaya yakın" aşamasındaysa engel olmayan
+  bir uyarı; kullanıcı devam edebilir.
+- **Kreatif testi bittikten sonra:** yayın paketi, koçluk ve §7 resmi kaynakla güncellendi (okundu 2026-12-23): test reklamları
+  kendiliğinden durmaz, kazanana bütçe kaymaz; kapatma kararı kullanıcının; testin takvimi yalnızca ölçüm penceresi.
+- **Organik "yapılmaz":** takipçi satın alma, takip et/bırak, otomatik yorum ya da beğeni yok; çekiliş varsayılan değil.
+
 **2.10.23** — yazı tipi ve sahne önbelleği (2.10.22 sonrası doğrulama)
 - Migration yok, yeni bağımlılık yok. **Müşteri paketi değişti (ZIP yeniden gönderilir; 2.10.22 ZIP'i yerine bu gönderilir).**
 - **Önbellek:** `scene_cache.lock_versions` `@fontsource/*` paket sürümlerini de taşır; aynı yazı tipi paketi güncellenirse eski sahne

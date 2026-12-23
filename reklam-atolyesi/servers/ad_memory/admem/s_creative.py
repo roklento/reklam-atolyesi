@@ -330,7 +330,8 @@ class CreativeMixin:
                     issues.append(f"konsept {a['code']} ve {b['code']} yalnızca {len(differing)} eksende farklı "
                                   f"({', '.join(differing) or 'hiçbiri'}); {', '.join(axes)} eksenlerinden en az {min_axes} gerekir, "
                                   "bilinmeyen eksen fark sayılmaz")
-        return {"passed": not issues, "issues": issues, "round_mode": "explore",
+        warnings = _all_bofu_warning(sel, {e["code"] for e in explore} | set(validation))
+        return {"passed": not issues, "issues": issues, "warnings": warnings, "round_mode": "explore",
                 "exploration": [{"code": e["code"], "buyer": sorted(e["buyer"]), "test_hooks": e["tests"],
                                  "axes": {ax: sorted(v) for ax, v in e["vals"].items()}} for e in explore],
                 "pairs": pairs, "validation": validation, "reserve_only": reserve_only,
@@ -1080,3 +1081,22 @@ class CreativeMixin:
         spent = sum((r["cost"] or 0) for r in rows if r["status"] == "completed")
         return {"rows": rows, "spent_credits": spent,
                 "note": "Yerel render ve kod efektleri sağlayıcı kredisi harcamaz; tahmin ile gerçekleşen sapması üretim hafızasına yazılır (8.5)."}
+
+
+def _all_bofu_warning(sel: list[dict], test_codes: set) -> list[str]:
+    """Huni uyarısı (2.10.24): normal turda bütün test fikirleri "almaya yakın" (bofu) kişiye konuşuyorsa söylenir; engel değildir.
+    Aşama kimin göreceğini belirlemez (tek geniş sette Meta seçer); reklamı görenlerin çoğu ürünü ilk kez görüyorsa hepsinin "hemen al"
+    demesi mesajda boşluk bırakır. Ucuz, düşünmeden alınan ürünlerde ya da tekrar alımda bilerek seçilebilir: kullanıcı devam edebilir.
+    Mesaj kartı olmayan ya da aşaması yazılmamış fikir varsa hesap yapılmaz (eksik kart zaten S03 engelidir)."""
+    stages = []
+    for k in sel:
+        if k["code"] not in test_codes:
+            continue
+        msg = k.get("message_json")
+        msg = msg if isinstance(msg, dict) else jload(msg, None)
+        stages.append(msg.get("stage") if isinstance(msg, dict) else None)
+    if len(stages) < 2 or any(st is None for st in stages) or any(st != "bofu" for st in stages):
+        return []
+    return ["Bu turdaki bütün reklamlar satın almaya yakın kişiye konuşuyor. Reklamı görenlerin çoğu ürünü ilk kez görüyor olabilir; "
+            "birinin ürünü tanıtmasını ya da ne işe yaradığını göstermesini öneririm. Ürün ucuzsa, düşünmeden alınıyorsa ya da "
+            "alıcılar seni zaten tanıyorsa böyle devam edebilirsin."]

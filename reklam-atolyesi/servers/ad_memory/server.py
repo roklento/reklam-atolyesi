@@ -314,25 +314,29 @@ def sales_add(profile_id: int, campaign_id: int, period_start: str, period_end: 
 @mcp.tool()
 def dm_thread_open(profile_id: int, channel: str, opened_at: str | None = None, campaign_id: int | None = None, source: str = "unknown",
                    source_evidence: str | None = None, meta_ad_id: str | None = None, creative_key: str | None = None,
-                   segment: str = "unknown", intent: str = "other", quantity: int | None = None, note: str | None = None) -> dict:
+                   segment: str = "unknown", intent: str = "other", quantity: int | None = None, note: str | None = None,
+                   source_detail: str | None = None) -> dict:
     """Mesajla gelen bir konuşmayı takma kodla (M-0001) açar. channel: instagram_dm | messenger | whatsapp | phone | web_chat | email |
-    other; source: ad (kanıt ve campaign_id zorunlu) | organic | referral | repeat | unknown; segment: individual | corporate | reseller |
+    other; source: ad (kanıt ve campaign_id zorunlu) | organic | referral | repeat | unknown; source_detail (yalnızca organic): profile |
+    post | comment | story | other (kullanıcının beyanı; nasıl bilindiği source_evidence'a); segment: individual | corporate | reseller |
     unknown; intent: price | shipping | personalization | bulk | stock | payment | return | product_info | other. Kişisel veri (telefon,
     e-posta, IBAN, kimlik no, @kullanıcı adı) reddedilir. Günlük toplam girilmişse tek tek kayıtlar onu aşamaz."""
     return call(lambda s: s.dm_thread_open(profile_id, channel, opened_at, campaign_id, source, source_evidence, meta_ad_id, creative_key,
-                                          segment, intent, quantity, note))
+                                          segment, intent, quantity, note, source_detail))
 
 
 @mcp.tool()
 def dm_thread_event(profile_id: int, ref: str, event: str, at: str | None = None, amount: float | None = None, quantity: int | None = None,
                     currency: str | None = None, lost_reason: str | None = None, paid_via: str | None = None,
                     next_follow_up_at: str | None = None, segment: str | None = None, intent: str | None = None,
-                    note: str | None = None) -> dict:
-    """Konuşmaya olay ekler. Durum değiştiren: qualified | quoted (amount=teklif) | won (paid_via zorunlu: store_link | bank_transfer |
+                    note: str | None = None, valid_until: str | None = None) -> dict:
+    """Konuşmaya olay ekler. Durum değiştiren: qualified | quoted (amount=teklif, valid_until=teklifin son geçerlilik günü; takip zamanı
+    verilmezse alıcı türüne göre önerilen takip yazılır ve follow_up_suggested döner) | won (paid_via zorunlu: store_link | bank_transfer |
     cash_on_delivery | card_link | in_person | other; amount=satış) | lost (lost_reason zorunlu) | stale | reopened. Durumu değiştirmeyen:
-    responded (ilk cevap süresi) | follow_up | note. Kapanmış konuşma yalnızca reopened ile açılır."""
+    responded (ilk cevap süresi) | follow_up | note. next_follow_up_at ileri tarih olabilir (en çok bir yıl). Kapanmış konuşma yalnızca
+    reopened ile açılır."""
     return call(lambda s: s.dm_thread_event(profile_id, ref, event, at, amount, quantity, currency, lost_reason, paid_via, next_follow_up_at,
-                                           segment, intent, note))
+                                           segment, intent, note, valid_until))
 
 
 @mcp.tool()
@@ -344,13 +348,16 @@ def dm_daily_set(profile_id: int, date: str, channel: str, conversations: int, f
 
 @mcp.tool()
 def dm_summary(profile_id: int, date_from: str | None = None, date_to: str | None = None, campaign_id: int | None = None) -> dict:
-    """Mesajla satış hunisi: konuşma → nitelikli → teklif → satış, kanal, kayıp nedenleri, ilk cevap süresi, açık teklif toplamı."""
+    """Mesajla satış hunisi: konuşma → nitelikli → teklif → satış, kanal, kayıp nedenleri, ilk cevap süresi, açık teklif toplamı,
+    kaynağa göre konuşma ve satış (by_source; organik: profil / gönderi / yorum / hikâye)."""
     return call(lambda s: s.dm_summary(profile_id, date_from, date_to, campaign_id))
 
 
 @mcp.tool()
 def dm_follow_ups(profile_id: int, now: str | None = None) -> dict:
-    """Takip bekleyen açık konuşmalar (takip zamanı gelmiş ya da 3+ gündür sessiz; yerel kural)."""
+    """Takip listesi, markanın gününe göre: groups.overdue (takip günü geçti) · today (takip günü bugün, 3+ gündür sessiz ya da teklifin
+    son gününe 2 gün kaldı) · this_week (önümüzdeki 7 gün). Her grupta teklif aşamasındakiler ve büyük tutarlar önce. due = gecikmiş +
+    bugün. Yerel kural."""
     return call(lambda s: s.dm_follow_ups(profile_id, now))
 
 

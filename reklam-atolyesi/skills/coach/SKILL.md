@@ -82,6 +82,10 @@ Yok.
    İlk turda (tek set) Meta'nın aç bıraktığı konsept (`carry_over`) kaybeden değildir; sonraki turun kreatif testine **öncelikli aday**
    olarak rapora ve S17 brief taslağına yazılır (hazır kreatifiyle; yeniden çekim/render yok).
    Reklam düzeyinde "kapat" performans gerekçesiyle önerilmez (Meta zaten harcama vermiyorsa gereksiz); onaylı sınır aşımı ayrı kuraldır.
+   **Kreatif testi bittikten sonra (2.10.24; resmi, ref-legal-tr-meta §7):** test reklamları kendiliğinden durmaz ve Meta kazanana bütçe
+   kaydırmaz. Rapor, test bitişinden sonra harcama almaya devam eden test reklamlarını harcama ve sonuçla tek tabloda gösterir;
+   hangisinin kapanacağı kullanıcının kararıdır. Test reklamları yayımlandığı anda başlar: testin takvimi ölçüm penceresidir, yayın
+   günleri ondan önce başlamış olabilir; ilk gün verisi buna göre okunur.
    Teşhis "reklam sonrası şüpheli" ise kreatife satış/maliyet gerekçeli olumsuz karar yazılmaz; uygulama listesine önce satış sayfası ve
    teklif kontrolü girer (S02'nin kendi sayfa kontrol listesiyle).
 6a. **Ölçekleme katmanı (test ayrı, ölçek tek):** "büyüt" hükmü alan reklam için iki yol vardır: ana reklam setinde kalıp bütçe

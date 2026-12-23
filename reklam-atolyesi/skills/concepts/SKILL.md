@@ -107,6 +107,8 @@ haritası ve onaylı strateji, reddedilen/ertelenen fikirler, ürün, marka belg
     açılış karesi test hook'undan okunur) farklıdır; her birinin tek test hook'u ve tek alıcısı vardır. Bilinmeyen değer fark sayılmaz.
     Kontrol görüşme sırasında `concept_diversity_check(profile_id, campaign_id, cycle_id)` ile yapılır (hiçbir şey yazmaz); S03 kapısı
     aynı kontrolü yapar ve geçmezse açılmaz. Sorun çıkarsa yön ya da alıcı değiştirilir, fazla hook veya konsept yedeğe alınır.
+    Sonuçtaki `warnings` engel değildir (2.10.24): bütün test fikirleri "almaya yakın" aşamasındaysa uyarı kullanıcıya bir kez, olduğu
+    gibi söylenir; kullanıcı bir fikri tanıtıcı yapmayı ya da böyle devam etmeyi seçer. Seçimi tekrar sorulmaz.
     Rakipten türeyen (`proven | counter`) her konsept için `concept_distance_check(profile_id, concept_id)` geçmeli (açı dışında ≥ 2
     eksen farkı; hook/metin 4-gram örtüşmesi ≤ %20); geçmezse yön değiştirilir — otomatik kontrol hukuki uygunluk kanıtı değildir.
     Portföy dağılımı S02'ye uyar. Doğrulama çiftinde yalnızca hedef özellik değişir (çeşitlilik ve tek hook şartı aranmaz). Seçilen test

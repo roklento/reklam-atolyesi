@@ -18,7 +18,12 @@ yazılır (KURALLAR K16, ref-sade-dil). Meta ekranındaki düğme ve menü adlar
 ## Ads Manager kurulum talimatı
 {{İlk tur: tek kampanya ve içinde tek reklam seti kur; teklif ayarı "En yüksek hacim" olsun; bu turun bütün reklamlarını aynı sete ekle.}}
 {{Sonraki tur: aynı reklam setinde, yayındaki bir reklamdan başlatılan reklam denemesi (Meta'da "kreatif test") kur; denemeye günlük
-bütçenin en fazla %20'si ayrılsın (Meta'nın önerisi); 2–7 reklam; süre 7 gün; teklif ayarı "En yüksek hacim".}}
+bütçenin en fazla %20'si ayrılsın (Meta'nın önerisi); 2–7 reklam; süre 7 gün; teklif ayarı "En yüksek hacim".
+Test bitince: deneme reklamları kendiliğinden durmaz ve Meta en iyisine kendiliğinden daha çok bütçe vermez; sen kapatana kadar
+öteki reklamlarla birlikte yayında kalırlar ([Meta'nın açıklaması](https://www.facebook.com/business/help/1423851372208214)).
+Yapacakların sırayla: 1) Meta'nın sonuç e-postasına ya da Ads Manager'daki Deneyler bölümüne bak. 2) Koçluk raporunu bekle.
+3) İyi giden reklamı büyütme kampanyasına mevcut gönderiyle taşı. 4) Testten sonra hâlâ harcama alan deneme reklamlarından
+hangilerini kapatacağına sen karar verirsin; rapor her birinin harcamasını ve sonucunu gösterir. Deneme reklamları yayımladığın anda başlar; denemenin tarihleri yalnızca sonucun hangi günlerden ölçüleceğini belirler.}}
 {{Huni turu: farklı aşamalar için hazırlanan reklamlar aynı sette yayınlanır; ayrı set ya da ayrı kitle kurulmaz. Raporlarda görmek için
 tanımlanan kitle grupları (hedeflemeye eklenmez): reklamlarınla etkileşime geçmiş kişiler {{tanım}}, mevcut müşterilerin {{tanım}};
 durum: {{tanımlı | hesabında görünmüyor}}}}
