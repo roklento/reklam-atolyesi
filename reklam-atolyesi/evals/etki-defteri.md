@@ -198,6 +198,8 @@ sonucu "temiz" değil "ölçülemedi" say. *Dayanak:* bu sürümün siyah kare/d
 |---|---|---|---|---|---|---|
 | `scripts/selftest/smoke.py` (`_active_profile`) | kurulum | her ürün × her kullanıcı (ilk kurulum) | Sahada (2.10.26 özeti): duman testinin 1, 3, 4, 5. adımları bir saniyede düştü; sentetik onay cümlesi 2.10.19'daki onay kuralına takılıyordu | Duman testi geçiyor; hızlı adımları her test koşusunda (`tests/test_v21028_duman_testi.py`) | yok | yardım etti (test) |
 | `scripts/render/render.py` (`run_node`), `scripts/render/render.mjs`, `scripts/setup/kurulum_dogrula.py` | kurulum | yavaş bilgisayar | Galeri kaydı boş kaldığı için çalışan galeri takıldı sanıldı | Render ilerlemesi ve iş sayısı adım kaydında | yok | ölçülecek (sahada galeri süresi) |
+| `scripts/qc/checks.py` (`still_endcards`, `black_freeze`, `tech`), `scripts/render/self_review.py`, `skills/qc` | kalite kontrol | kapanış kartı kullanan her video | 2.10.5'te sona kadar süren donma yakalanınca bilerek sabit duran kapanış kartı da hata sayıldı | Sabit kart geçiyor; kapanıştan önceki ve videodaki donma hâlâ hata | yok | yardım etti (test) |
+| `hooks/upload_guard.py` (yorum), `scripts/setup/doctor.py` (`hooks_with_fixed_paths`) | kurulum | her ilk kurulum | Yorumdaki örnek yol doctor'ın gömülü yol maddesini kırmızı yapıyordu | Madde geçiyor ve her test koşusunda denetleniyor | yok | yardım etti (test) |
 | `scripts/render/render.py` (`gallery`), `render.mjs` (`shareBrowser`) | kurulum | yavaş bilgisayar | Bileşen başına 60 kare hazırlanıp 4'ü kullanılıyordu | 4 bileşen 68 sn'den 32 sn'ye; 42 bileşen referansla tutuyor (42,8 dB) | yok | yardım etti (ölçüm) |
 
 **Sahada:** galeri bir Windows dizüstünde işlemciyi %100 kullanarak 15 dakikayı aştı; süre özetten öğrenilecek.

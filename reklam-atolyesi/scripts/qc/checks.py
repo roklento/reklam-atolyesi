@@ -50,7 +50,15 @@ def safe_box(plan: dict) -> dict:
     return z
 
 
-def black_freeze(video: str, black_min: float = 0.12, freeze_min: float = 0.5) -> dict:
+def still_endcards(plan: dict | None) -> list[tuple[float, float]]:
+    """Bilerek sabit duran kapanış kartlarının zaman aralığı: rolü endcard olan ve içinde video katmanı bulunmayan sahneler (2.10.28).
+    Video katmanı olan kapanışta donma gerçek hatadır, istisnaya girmez."""
+    return [(float(s["start_s"]), float(s["start_s"]) + float(s["dur_s"])) for s in (plan or {}).get("scenes", [])
+            if s.get("role") == "endcard" and not any(l.get("type") == "video" for l in s.get("layers") or [])]
+
+
+def black_freeze(video: str, black_min: float = 0.12, freeze_min: float = 0.5, plan: dict | None = None) -> dict:
+    """plan verilirse tamamı sabit kapanış kartının içinde kalan durma `endcard_hold`'a yazılır ve donma sayılmaz (2.10.28)."""
     r = ffmpeg(["-i", video, "-vf", f"blackdetect=d={black_min}:pix_th=0.06,freezedetect=n=0.002:d={freeze_min}", "-an", "-f", "null", "-"], check=False)
     if r.returncode != 0 or not Path(video).is_file():
         # 2.10.5: FFmpeg dosyayı okuyamadıysa sonuç "temiz" değil "ölçülemedi"dir (önceden olmayan dosya için ok=true dönüyordu)
@@ -74,7 +82,11 @@ def black_freeze(video: str, black_min: float = 0.12, freeze_min: float = 0.5) -
         dur = round(total - open_start, 3) if total is not None else None
         if dur is None or dur >= freeze_min:
             freezes.append({"start": open_start, "dur": dur, "until_end": True})
-    return {"black_segments": blacks, "freeze_segments": freezes, "ok": not blacks and not freezes, "measured": True}
+    cards = still_endcards(plan)
+    held = [f for f in freezes if f["dur"] is not None
+            and any(a - 0.05 <= f["start"] and f["start"] + f["dur"] <= b + 0.1 for a, b in cards)]
+    freezes = [f for f in freezes if f not in held]
+    return {"black_segments": blacks, "freeze_segments": freezes, "endcard_hold": held, "ok": not blacks and not freezes, "measured": True}
 
 
 def safe_zone(plan: dict, style: dict | None = None, captions: list | None = None, layout: dict | None = None) -> dict:
@@ -367,7 +379,8 @@ def funnel_diff(plans: dict[str, dict]) -> dict:
             "rule": "Huni turunda aşama; açılışı, sahne seçimini, kanıtı, seslendirmeyi ve kapanışı birlikte belirler (1.9.0)."}
 
 
-def tech(video: str, plan: dict | None, expect_duration: float | None, fmt: str | None) -> dict:
+def tech(video: str, plan: dict | None, expect_duration: float | None, fmt: str | None, timing_plan: dict | None = None) -> dict:
+    """timing_plan: yalnızca sahne zamanları için (küçük ölçekli taslakta çözünürlük ve yazı denetimi plan'sız atlanır)."""
     import loudness as LN
     info = ffprobe_json(video)
     v = next((s for s in info["streams"] if s["codec_type"] == "video"), {})
@@ -398,7 +411,7 @@ def tech(video: str, plan: dict | None, expect_duration: float | None, fmt: str 
         head = f.read(1 << 16)
     moov, mdat = head.find(b"moov"), head.find(b"mdat")
     check("+faststart", moov != -1 and (mdat == -1 or moov < mdat), "moov başta" if moov != -1 else "moov baştaki 64 KB'da yok")
-    bf = black_freeze(video)
+    bf = black_freeze(video, plan=plan or timing_plan)
     check("siyah kare/donma yok", bf["ok"], {"black": bf["black_segments"], "freeze": bf["freeze_segments"]})
     if plan:
         lay = Path(video + ".layout.json")  # render.py plan çıktının yanına yazar (1.6.0)

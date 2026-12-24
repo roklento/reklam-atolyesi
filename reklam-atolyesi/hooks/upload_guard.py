@@ -34,7 +34,7 @@ def is_script_call(cmd: str, tool: str = "Bash") -> bool:
     satır yok; ilk sözcük Python, ilk dosya argümanı scripts/ingest/izinli_yukleme.py."""
     c = (cmd or "").strip()
     if tool == "PowerShell":
-        c = re.sub(r"^&\s+", "", c)  # PowerShell çağrı işleci: & "C:\…\python.exe" "…\izinli_yukleme.py"
+        c = re.sub(r"^&\s+", "", c)  # PowerShell çağrı işleci: & "…\python.exe" "…\izinli_yukleme.py"
     if not c or re.search(r"[;&|`<>#\n\r]|\$\(|\$\{", c):
         return False
     try:

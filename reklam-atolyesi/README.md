@@ -103,6 +103,12 @@ Python/Claude başlayamıyorsa hook çalışamaz; kullanıcı ekrandaki hatayı 
   beri onay yalnızca onay sözcüklerinden oluşmalı; ek açıklama onay sayılmıyor. 1. adım düşüyor, verisine dayanan 3, 4 ve 5. adımlar da
   düşüyordu; her ilk kurulumun son kontrolü "geçmedi" ile bitiyordu. Onay cümlesi "onaylıyorum" oldu. Duman testi otomatik testlerde
   yoktu; hızlı adımları (1, 2, 5, 9) artık `tests/test_v21028_duman_testi.py` ile her koşuda çalışıyor.
+- **Sabit kapanış kartı donma sayılmaz (`scripts/qc/checks.py` `still_endcards`, `black_freeze(plan=)`; `self_review.py`):** 2.10.5'ten
+  beri dosya sonuna kadar süren donma da yakalanıyor; animasyonu bitip sabit duran kapanış kartı bu yüzden teknik QC'den kalıyordu (duman
+  testinin 4. adımı ve gerçek videolar). İçinde video katmanı olmayan `endcard` sahnesinin içinde kalan durma `endcard_hold`'a yazılır.
+  Kapanıştan önce başlayan ya da kapanıştaki videonun donması hâlâ hatadır; plan verilmezse kural eskisi gibidir.
+- **Doctor'ın sabit yol maddesi (`hooks/upload_guard.py`):** 2.10.20'de eklenen bir yorumdaki örnek Windows yolu "hook'larda gömülü yol yok"
+  maddesini her kurulumda kırmızı yapıyordu. Örnek düzeltildi; madde artık otomatik testlerde de çalışır (`doctor.hooks_with_fixed_paths`).
 - **Render ilerlemesi (`scripts/render/render.py`, `render.mjs`):** `REKLAM_RENDER_ILERLEME` varsa render.mjs'nin ilerleme satırları
   adım kaydına akar (`galeri.log`, `turkce-render.log`); her işin sonunda `n`/`of` yazılır. Son kontrol bu değişkeni verir. Galeri
   yavaş bilgisayarda uzun sürebiliyor ve kayıt boş kaldığı için takıldı sanılıyordu.

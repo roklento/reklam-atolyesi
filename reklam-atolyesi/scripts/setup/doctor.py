@@ -419,13 +419,15 @@ def check_hooks_exec(r: Report, data_dir: Path) -> None:
     bad = [x for x in results if not x["ok"]]
     r.add("hooks_exec", "hooks.json komutları gerçek yorumlayıcıyla çalışıyor; kapsam dışında iş yok; Meta yazma reddi", not bad and not probs,
           {"results": results, "problems": probs})
-    src_probs = []
-    for f in (ROOT / "hooks").glob("*.py"):
-        t = f.read_text(encoding="utf-8")
-        if re.search(r"['\"][A-Za-z]:[\\/]|['\"]/Users/|['\"]/home/", t):
-            src_probs.append(f.name)
+    src_probs = hooks_with_fixed_paths()
     r.add("hooks_no_hardcoded", "Hook'larda gömülü/varsayılan yol yok; data_dir yapılandırmadan; data_dir yoksa meta_guard deny", not src_probs and nodd,
           src_probs)
+
+
+def hooks_with_fixed_paths() -> list[str]:
+    """Kaynağında tırnak içinde mutlak yol geçen hook dosyaları (yorumlar dahil)."""
+    return sorted(f.name for f in (ROOT / "hooks").glob("*.py")
+                  if re.search(r"['\"][A-Za-z]:[\\/]|['\"]/Users/|['\"]/home/", f.read_text(encoding="utf-8")))
 
 
 def check_tests(r: Report, results: dict, run_tests: bool, data_dir: Path) -> dict:
