@@ -276,7 +276,7 @@ def step4_render(ctx: Ctx) -> dict:
     # export + teknik QC (önizleme; çözünürlük final'de ayrıca)
     key = naming.build_key("MRKA", "K1", "A", "video", 15, "h1", True, "real", 1, 1)
     ex = EX.export_video(str(work / "taslak_916.mp4"), mx["final"], work / "out", key, "9x16")
-    tq = QC.tech(ex["out"], None, 15, None)
+    tq = QC.tech(ex["out"], None, 15, None, timing_plan=p916)
     failed = [c for c in tq["checks"] if not c["ok"]]
     assert not failed, failed
     assert QC.safe_zone(p916, style)["ok"]
@@ -301,7 +301,7 @@ def step4_render(ctx: Ctx) -> dict:
     assert editplan.validate(p6, style=style)["valid"]
     sm6 = SCN.build(p6, assets, cdir / "footage" / "scenes", "proxy", style, str(style_path), fast=True)
     r6 = RE.render_plan(ctx.data_dir, project, p6, work / "varyasyon_6sn.mp4", style, str(style_path), sm6, None, "preview", 1, None, True, beats)
-    tq6 = QC.tech(r6["out"], None, 6, None)
+    tq6 = QC.tech(r6["out"], None, 6, None, timing_plan=p6)
     assert all(c["ok"] for c in tq6["checks"] if c["check"] not in ("ses",)), tq6
     out["variant_6s"] = {"version": p6["version"], "ms": r6["ms"]}
     # bir sahne final kalite, ölçek 1 (4K kaynaktan final ara dosya)
