@@ -65,7 +65,7 @@ jobs:
       - name: Eklentiyi kurulu düzende kopyala
         run: |
           mkdir -p "$KURULU"
-          git archive HEAD:reklam-atolyesi | tar -x -C "$KURULU"
+          cp -r reklam-atolyesi/. "$KURULU"  # Claude Code da klasörü kopyalar; git archive Windows'ta satır sonlarını değiştiriyor
       - name: Testler (kurulu eklenti düzeni)
         run: |
           uv sync --project "$KURULU/servers/ad_memory" --frozen
