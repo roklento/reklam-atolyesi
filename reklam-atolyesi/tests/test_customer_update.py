@@ -70,7 +70,8 @@ def test_failure_notification_scope_and_redaction(data_dir):
 
 
 @pytest.mark.skipif(os.name != 'nt', reason='Windows müşteri paketi')
-@pytest.mark.parametrize('mode', ['same', 'changed', 'update-fails', 'deps-fail', 'missing', 'no-backup', 'old-claude', 'empty-stamp', 'brand-font'])
+@pytest.mark.parametrize('mode', ['same', 'changed', 'update-fails', 'deps-fail', 'missing', 'no-backup', 'old-claude', 'empty-stamp', 'brand-font',
+                                  'half-install'])
 def test_windows_updater_flow(tmp_path, mode):
     """Gerçek PS 5.1 kontrol akışı; dış servis/kurulum çağrıları sahte, müşteri verisine erişim yok."""
     dd = tmp_path / 'müşteri veri'
@@ -85,6 +86,8 @@ def test_windows_updater_flow(tmp_path, mode):
             p.write_text(content)
     (dd / '.venv/Scripts').mkdir(parents=True)
     (dd / '.venv/Scripts/python.exe').touch()
+    if mode != 'half-install':  # 2.10.27: ilk kurulumun son kontrolü geçtiğini gösteren işaret
+        (dd / '.kurulum-statik-tamam').write_text('{}')
     (dd / '.node/node_modules/remotion').mkdir(parents=True)
     (dd / '.node/.kilit-sha256').write_text(hashlib.sha256(b'node').hexdigest().upper())
     if mode == 'brand-font':
@@ -146,6 +149,10 @@ function Invoke-Adim([string]$exe, [string[]]$argv) {
     assert not any(any(word in s for word in ('doctor.py', 'kurulum.ps1', 'kurulum_dogrula.py', 'pytest', 'smoke.py')) for s in called)
     if mode == 'missing':
         assert not entries
+        return
+    if mode == 'half-install':
+        # 2.10.27: yarım ilk kurulumda güncelleyici veri klasörüne kilit bırakmadan kur.cmd'ye yönlendirir
+        assert not entries and 'kur.cmd' in output and not (dd / '.guncelleme.lock').exists()
         return
     if mode == 'old-claude':
         # 2.10.22: eski Claude Code önce güncellenir; güncellenemezse yedek alınmadan durur

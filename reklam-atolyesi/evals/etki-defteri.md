@@ -190,6 +190,20 @@ satırları. *Güven:* orta (birim testi; saha verisi yok).
 **Ders:** *Ne zaman:* bir denetim dış bir aracın çıktısını okuyorsa. *Ne yap:* araç başarısız olursa ya da beklenen satır gelmezse
 sonucu "temiz" değil "ölçülemedi" say. *Dayanak:* bu sürümün siyah kare/donma ve sarsıntı satırları. *Güven:* orta.
 
+## 2.10.27 (2026-12-24): yarım ilk kurulumda güncelleyici kilidi
+
+**Değişiklikler**
+
+| Bileşen | Tür | Etkilenen vaka / hücre | Gerekçe | Gözlenen fark | Harcama farkı | Karar |
+|---|---|---|---|---|---|---|
+| `scripts/setup/windows/kurulum.ps1` (`$Allowed`), `scripts/setup/doctor.py` (`DATA_ALLOWED`) | kurulum | her ürün × her kullanıcı (Windows, yarım ilk kurulum) | Sahada: ilk kurulum bitmeden güncelleyici çalıştırıldı; kalan kilit dosyası `kur.cmd`'yi "veri klasörü boş değil" diye durdurdu | Güncelleyicinin dosyaları kabul ediliyor; iki liste aynı (`tests/test_v21027_yarim_kurulum_kilidi.py`) | yok | yardım etti (test) |
+| `musteri-paketi/guncelle.ps1` | müşteri paketi | yarım ilk kurulum | Güncelleyici yarım kurulumda çalışıp veri klasörüne kilit bırakıyordu | Son kontrol işareti yoksa bir şey yazmadan `kur.cmd`'ye yönlendiriyor (Windows testi `half-install`) | yok | yardım etti (test) |
+
+**Sahada:** henüz yok.
+
+**Ders:** *Ne zaman:* bir klasörü "yabancı dosya var mı" diye denetliyorsan. *Ne yap:* aynı ürünün öteki betiklerinin yazdığı dosyaları
+da listeye al; listeyi tek yerde tut ya da testle eşitle. *Dayanak:* bu sürümün kurulum satırı. *Güven:* orta.
+
 ## 2.10.26 (2026-12-24): Windows kurulumunda son kontrolün süre aşımı
 
 **Değişiklikler**
