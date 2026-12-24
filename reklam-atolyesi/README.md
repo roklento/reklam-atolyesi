@@ -1,4 +1,4 @@
-# Reklam Atölyesi (reklam-atolyesi) · 2.10.31
+# Reklam Atölyesi (reklam-atolyesi) · 2.10.32
 
 Meta video reklamlarını **rakip analiziyle stratejiden yayın paketine** kadar üreten, yayındaki reklamları matematikle okuyup koçluk
 yapan ve her turda öğrenen bir Claude Code plugin'i. Marka, reklam hesabı ve ürünler **profil verisidir**; plugin kodu markadan bağımsızdır.
@@ -97,6 +97,13 @@ Kaynak: https://code.claude.com/docs/en/hooks#posttoolusefailure
 Python/Claude başlayamıyorsa hook çalışamaz; kullanıcı ekrandaki hatayı iletir. Arka plan log izleyicisi yoktur.
 
 ## Sürüm notları
+**2.10.32** — canlı kabul denemesinin adımları yazılı ve sonuçları zorunlu
+- Migration yok, yeni bağımlılık yok. Müşteri paketi değişmedi (ZIP yeniden gönderilmez).
+- **Kabul adımları (`scripts/setup/manifest.py` `ACCEPTANCE_STEPS`):** kurulum kontrolü "kabul listesini uygula" diyordu ama liste hiçbir
+  dosyada yazmıyordu. Sekiz adım artık `system_manifest.json` içindedir; ücretli çağrı ve Meta çağrısı içermez.
+- **Kanıtsız "geçti" yazılamaz (`runtime_record`):** `acceptance_16_5` için her adımın sonucu bir dosyada istenir; test profili
+  veritabanından da denetlenir. Güncellenen müşteride bu deneme kendiliğinden yeniden başlatılmaz.
+- **ElevenLabs'te boş çalışma birikmez:** kurulum kontrolü ve kampanya, fiyat sorgularında aynı `flow_id` değerini kullanır.
 **2.10.31** — yarıda kalan ilk kurulum geçen uzun adımları tekrar etmez
 - Migration yok, yeni bağımlılık yok. Müşteri paketi değişmedi (ZIP yeniden gönderilmez).
 - **Geçen adımların kaydı (`scripts/setup/kurulum_dogrula.py` `GecenAdimlar`):** duman testi, Türkçe video ve galeri geçince sonucu
