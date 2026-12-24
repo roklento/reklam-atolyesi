@@ -6,7 +6,7 @@ import sys
 
 import pytest
 
-from conftest import ROOT
+from conftest import ROOT, depo_testi
 
 sys.path.insert(0, str(ROOT / "scripts" / "ingest"))
 sys.path.insert(0, str(ROOT / "scripts" / "setup"))
@@ -66,6 +66,7 @@ def test_audit_report_never_blocks(monkeypatch, capsys):
     assert "denetlenemedi" in out and '"checked": false' in out
 
 
+@depo_testi
 def test_ci_runs_audit_report():
     ci = (ROOT.parent / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
     assert "bagimlilik_denetimi.py" in ci and "continue-on-error: true" in ci

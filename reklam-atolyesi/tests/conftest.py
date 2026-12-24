@@ -20,6 +20,11 @@ from admem import util  # noqa: E402
 from admem.store import Store  # noqa: E402
 import draft_docs as DD  # noqa: E402
 
+# 2.10.30: deponun kökündeki dosyaları (müşteri paketi, CI, CLAUDE.md, git kaydı) sınayan testler içindir. Kurulu eklentide yalnızca
+# eklentinin kendi klasörü bulunur; bu testler orada atlanır. Depoda hiçbir zaman atlanmaz: dosya eksikse test düşer.
+DEPO_VAR = (ROOT.parent / ".claude-plugin" / "marketplace.json").is_file()
+depo_testi = pytest.mark.skipif(not DEPO_VAR, reason="yalnızca kaynak depoda sınanır; kurulu eklentide bu dosyalar yok")
+
 
 _SURE_SINIRI = int(os.environ.get("REKLAM_TEST_SURE_SINIRI") or 0)
 if _SURE_SINIRI > 0:

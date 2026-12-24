@@ -38,6 +38,39 @@ jobs:
         continue-on-error: true
         run: uv run python ../../scripts/setup/bagimlilik_denetimi.py
 
+  # 2.10.30: müşteride eklentinin yalnızca kendi klasörü bulunur; deponun kökündeki dosyalar yoktur. Kurulumun son kontrolü bütün
+  # testleri o düzende çalıştırır. Depoda geçen ama kurulu eklentide düşen bir test ilk kurulumu durdurur; bu iş onu yayından önce yakalar.
+  kurulu-duzen:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    env:
+      PYTHONUTF8: "1"
+      KURULU: ../kurulu/cache/reklam-atolyesi/reklam-atolyesi/surum
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - name: ffmpeg
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then choco install ffmpeg -y --no-progress
+          else sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends ffmpeg; fi
+      - name: Eklentiyi kurulu düzende kopyala
+        run: |
+          mkdir -p "$KURULU"
+          cp -r reklam-atolyesi/. "$KURULU"  # Claude Code da klasörü kopyalar; git archive Windows'ta satır sonlarını değiştiriyor
+      - name: Testler (kurulu eklenti düzeni)
+        run: |
+          uv sync --project "$KURULU/servers/ad_memory" --frozen
+          uv run --project "$KURULU/servers/ad_memory" --with pytest python -m pytest -q "$KURULU/tests"
+
   # 2.10.7: müşterilerin kurduğu platform Windows. 2.10.6'da saat dilimi verisi (tzdata) kilitten düştüğünde Linux işi bunu göremedi;
   # Windows'ta işletim sistemi IANA verisi vermediği için aynı hata burada ilk marka kaydında çıkar. Müşteri paketi testleri de burada
   # gerçek PowerShell 5.1 ile çalışır (Linux'ta atlanır). ffmpeg choco ile kurulur (müşteri platformu; ffmpeg isteyen testler burada da çalışır).

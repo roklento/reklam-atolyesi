@@ -12,7 +12,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from conftest import ROOT
+from conftest import ROOT, depo_testi
 from admem.util import AdMemoryError
 
 sys.path.insert(0, str(ROOT / "scripts" / "setup"))
@@ -113,6 +113,7 @@ def test_no_handwritten_file_uris_left():
 
 
 # ----------------------------------------------------------------------------- B15, B19: Windows betikleri
+@depo_testi
 def test_updater_only_claims_backup_when_taken():
     t = (ROOT.parent / "musteri-paketi" / "guncelle.ps1").read_text(encoding="utf-8-sig")
     catch = t.split("GÜNCELLEME TAMAMLANAMADI", 1)[1].split("} finally {", 1)[0]
@@ -121,6 +122,7 @@ def test_updater_only_claims_backup_when_taken():
     assert "yedeği alınamadı" in catch
 
 
+@depo_testi
 def test_root_installer_delegates_to_customer_package():
     root = (ROOT.parent / "kur.ps1").read_text(encoding="utf-8-sig")
     assert 'musteri-paketi\\kur.ps1' in root and "@PSBoundParameters" in root
@@ -181,12 +183,14 @@ def test_closed_matrix_read_from_private_clone(tmp_path):
     assert KK.parmak_izi(tmp_path) == (iz1, n) and n == 0  # gizli klasör vaka ya da parmak izi değil
 
 
+@depo_testi
 def test_claude_md_points_to_private_repo():
     t = (ROOT.parent / "CLAUDE.md").read_text(encoding="utf-8")
     assert "kapali-vakalar/" in t and "evals/kapali/" in t
 
 
 # ----------------------------------------------------------------------------- B18: paketteki sesler
+@depo_testi
 def test_no_mixkit_files_in_package():
     out = subprocess.run(["git", "ls-files", "vendor-skills"], cwd=ROOT, capture_output=True, text=True).stdout.splitlines()
     audio = [p for p in out if p.lower().endswith((".mp3", ".wav", ".ogg", ".flac"))]
