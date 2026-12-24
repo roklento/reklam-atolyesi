@@ -190,6 +190,21 @@ satırları. *Güven:* orta (birim testi; saha verisi yok).
 **Ders:** *Ne zaman:* bir denetim dış bir aracın çıktısını okuyorsa. *Ne yap:* araç başarısız olursa ya da beklenen satır gelmezse
 sonucu "temiz" değil "ölçülemedi" say. *Dayanak:* bu sürümün siyah kare/donma ve sarsıntı satırları. *Güven:* orta.
 
+## 2.10.26 (2026-12-24): Windows kurulumunda son kontrolün süre aşımı
+
+**Değişiklikler**
+
+| Bileşen | Tür | Etkilenen vaka / hücre | Gerekçe | Gözlenen fark | Harcama farkı | Karar |
+|---|---|---|---|---|---|---|
+| `scripts/setup/kurulum_dogrula.py` (`run_py`, `proc_info`, `takilan_testler`, `main`), `scripts/lib/common.py` (`run_logged`, `kill_tree`) | kurulum | her ürün × her kullanıcı (Windows ilk kurulum) | Sahada: bir Windows kurulumunda testler süre aşımına düştü; program özet yazmadan kapandı, pencere var olmayan dosyayı istedi | Süre aşımı ve beklenmeyen hata özete yazılıyor; adım çıktıları `logs` altında (`tests/test_v21026_son_kontrol_sure.py`) | yok | yardım etti (test) |
+| `tests/conftest.py` (`REKLAM_TEST_SURE_SINIRI`), `scripts/setup/doctor.py` (`_run`, `check_tests`), `scripts/selftest/smoke.py` (`_pytest`) | kurulum, test ortamı | Windows ilk kurulum | Takılan tek bir test bütün kontrolü bir saat bekletiyordu ve adı görünmüyordu | Takılan test 300 sn'de adı ve yığınıyla duruyor; doctor süre aşımında çökmüyor | yok | yardım etti (test) |
+| `scripts/setup/windows/kurulum.ps1` (son kontrol mesajı) | müşteri metni | Windows ilk kurulum | Pencere, oluşmamış özet dosyasını gönderin diyordu | Dosya varsa yolu, yoksa ekran görüntüsü ve kayıt klasörü isteniyor | yok | yardım etti (test) |
+
+**Sahada:** takılan testin adı henüz bilinmiyor; düzeltmeden sonraki ilk Windows kurulumunun özeti bunu gösterecek.
+
+**Ders:** *Ne zaman:* kurulumda uzun süren bir alt adım çalışıyorsa. *Ne yap:* çıktıyı dosyaya yaz, süre aşımını yakala ve özete
+yaz; kullanıcıya yalnızca gerçekten var olan dosyayı göster. *Dayanak:* bu sürümün kurulum satırları. *Güven:* orta.
+
 ## 2.10.25 (2026-12-23): yorum cevap taslakları ve ürün türüne göre organik içerik fikirleri
 
 **Değişiklikler**

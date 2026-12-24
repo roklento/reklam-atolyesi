@@ -1,4 +1,4 @@
-# Reklam Atölyesi (reklam-atolyesi) · 2.10.25
+# Reklam Atölyesi (reklam-atolyesi) · 2.10.26
 
 Meta video reklamlarını **rakip analiziyle stratejiden yayın paketine** kadar üreten, yayındaki reklamları matematikle okuyup koçluk
 yapan ve her turda öğrenen bir Claude Code plugin'i. Marka, reklam hesabı ve ürünler **profil verisidir**; plugin kodu markadan bağımsızdır.
@@ -97,6 +97,21 @@ Kaynak: https://code.claude.com/docs/en/hooks#posttoolusefailure
 Python/Claude başlayamıyorsa hook çalışamaz; kullanıcı ekrandaki hatayı iletir. Arka plan log izleyicisi yoktur.
 
 ## Sürüm notları
+**2.10.26** — Windows kurulumunda son kontrolün süre aşımında sessizce kapanması
+- Migration yok, yeni bağımlılık yok. Müşteri paketi değişmedi (ZIP yeniden gönderilmez); düzeltme plugin içindeki kurulum adımlarında.
+- **Özet her durumda yazılır (`scripts/setup/kurulum_dogrula.py`):** bir adım süre sınırını aşınca ya da beklenmeyen bir hata olunca
+  program önceden özet dosyası yazmadan kapanıyordu; kurulum penceresi yine de "ayrıntılar şu dosyada" diyordu. Artık süre aşımı adımın
+  ayrıntısına (`sure_asimi`, `kayit`, `son_satirlar`) yazılır, beklenmeyen hata "Beklenmeyen hata" adımı olur, özet her durumda
+  `logs/kurulum-dogrulama-<zaman>.json`'dadır. Adım çıktıları ve `ilerleme.txt` `logs/kurulum-dogrulama-<zaman>/` klasöründe
+  (PowerShell 5.1 kayıt dosyası bu programın çıktısını yazmaz); başarıda klasör silinir.
+- **Takılan test adıyla durur (`tests/conftest.py`):** kurulum testleri `REKLAM_TEST_SURE_SINIRI` (300 sn) ile çalışır; bir test bu süreyi
+  aşarsa adı ve yığını `takilma-*.txt`'ye yazılır, test ortamı durur, özet `takilan_testler` alanında gösterir. Testler normalde 2 dakikada biter.
+- **Alt süreçler dosyaya yazar (`scripts/lib/common.py` `run_logged`):** duman testi, render, galeri, doctor ve doctor içindeki testler
+  çıktıyı boruya değil dosyaya yazar, girişleri kapalıdır, süre dolunca süreç ağacı (`taskkill /T`) durdurulur. Windows'ta açık kalan bir
+  torun süreç boruyu tutup süre sınırından sonra da bekletebiliyordu. `doctor._run` süre aşımında çökmez, maddeyi kırmızı yazar.
+- **Kurulum penceresi (`scripts/setup/windows/kurulum.ps1`):** özet dosyası yoksa "dosyayı gönderin" demez; ekran görüntüsünü ve
+  kayıt klasörünü ister. 5/5 başlığında ilerlemenin hangi klasöre yazıldığı söylenir.
+- Hook testlerinin alt süreç sınırı 30 sn'den 120 sn'ye çıktı (Windows'ta ilk Python açılışı virüs taramasıyla yavaşlayabilir).
 **2.10.25** — yorum cevap taslakları ve ürün türüne göre organik içerik fikirleri (admin revizesi, 10. madde)
 - Migration yok, yeni bağımlılık yok. Müşteri paketi değişmedi (ZIP yeniden gönderilmez).
 - **Organik fikirler (`scripts/organic/candidates.py`):** `--product-type physical|handmade|digital|service` ve `--seasonal` ile reklam

@@ -40,6 +40,44 @@ def run(cmd: list[str], *, timeout: float | None = None, check: bool = True, cwd
     return r
 
 
+def kill_tree(p: subprocess.Popen) -> None:
+    """Süreci alt süreçleriyle birlikte durdurur (Windows'ta node/ffmpeg torunları yoksa açık kalır)."""
+    if p.poll() is not None:
+        return
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/F", "/T", "/PID", str(p.pid)], capture_output=True, stdin=subprocess.DEVNULL, timeout=60)
+    else:
+        p.kill()
+    try:
+        p.wait(timeout=60)
+    except subprocess.TimeoutExpired:
+        pass
+
+
+def run_logged(cmd: list[str], log: str | Path, *, timeout: float, cwd: str | None = None, env: dict | None = None) -> subprocess.CompletedProcess:
+    """Uzun alt süreç (testler, render): çıktı boruya değil dosyaya yazılır, giriş kapalıdır, süre dolarsa süreç ağacı durdurulur.
+    Boru kullanılmaz çünkü Windows'ta açık kalan bir torun süreç boruyu tutar ve bekleyen taraf süre sınırından sonra da bekler (2.10.26).
+    Dönüş: stdout = dosyanın tamamı, stderr = son 4000 bayt; süre dolduysa returncode 124 ve `timed_out` = True."""
+    log = Path(log)
+    log.parent.mkdir(parents=True, exist_ok=True)
+    with open(log, "wb") as fh:
+        p = subprocess.Popen([str(c) for c in cmd], stdout=fh, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, cwd=cwd, env=env)
+        timed_out = False
+        try:
+            rc = p.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            timed_out = True
+            kill_tree(p)
+            rc = 124
+    out = log.read_bytes()
+    if timed_out:
+        out += f"\n[süre aşımı] {timeout:.0f} sn içinde bitmedi; süreç durduruldu.\n".encode("utf-8")
+        log.write_bytes(out)
+    cp = subprocess.CompletedProcess(cmd, rc, out, out[-4000:])
+    cp.timed_out = timed_out  # type: ignore[attr-defined]
+    return cp
+
+
 def ffmpeg(args: list[str], **kw) -> subprocess.CompletedProcess:
     return run([tool("ffmpeg"), "-hide_banner", "-nostdin", "-y", *args], **kw)
 

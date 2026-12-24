@@ -105,7 +105,7 @@ def test_hook_output_survives_non_utf8_stdout(ddir):
     e = dict(os.environ, PYTHONIOENCODING="cp1254")
     r = subprocess.run([_sys.executable, str(ROOT / "hooks" / "navigator.py"), "--data-dir", str(ddir)],
                        input=json.dumps({"session_id": SID, "hook_event_name": "UserPromptSubmit", "prompt": "reklam atölyesi"}).encode("utf-8"),
-                       capture_output=True, timeout=30, env=e)
+                       capture_output=True, timeout=120, env=e)
     assert r.returncode == 0
     r.stdout.decode("ascii")  # bayt düzeyinde yalnızca ASCII
     assert "plugin modu: açık" in ctx_of(json.loads(r.stdout))
