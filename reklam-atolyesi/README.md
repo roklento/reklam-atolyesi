@@ -1,4 +1,4 @@
-# Reklam Atölyesi (reklam-atolyesi) · 2.10.29
+# Reklam Atölyesi (reklam-atolyesi) · 2.10.30
 
 Meta video reklamlarını **rakip analiziyle stratejiden yayın paketine** kadar üreten, yayındaki reklamları matematikle okuyup koçluk
 yapan ve her turda öğrenen bir Claude Code plugin'i. Marka, reklam hesabı ve ürünler **profil verisidir**; plugin kodu markadan bağımsızdır.
@@ -97,6 +97,12 @@ Kaynak: https://code.claude.com/docs/en/hooks#posttoolusefailure
 Python/Claude başlayamıyorsa hook çalışamaz; kullanıcı ekrandaki hatayı iletir. Arka plan log izleyicisi yoktur.
 
 ## Sürüm notları
+**2.10.30** — son kontrol kurulu eklentide depo dosyalarını aramaz
+- Migration yok, yeni bağımlılık yok. Müşteri paketi değişmedi (ZIP yeniden gönderilmez).
+- **Depo testleri (`tests/conftest.py` `depo_testi`):** on test, deponun kökündeki dosyaları (müşteri paketi, CI tanımı, `CLAUDE.md`, git
+  kaydı) okuyor. Kurulu eklentide bu dosyalar olmadığı için her ilk kurulumun son kontrolü kırmızı bitiyordu. Bu testler artık yalnızca
+  kaynak depoda çalışır, kurulu eklentide atlanır.
+- **CI (`kurulu-duzen` işi):** bütün testler, eklentinin yalnızca kendi klasörünün bulunduğu düzende Linux ve Windows'ta da çalışır.
 **2.10.29** — ilk kurulumun son kontrolünü düşüren iki hata daha
 - Migration yok, yeni bağımlılık yok. Müşteri paketi değişmedi (ZIP yeniden gönderilmez).
 - **Sabit kapanış kartı donma sayılmaz (`scripts/qc/checks.py` `still_endcards`, `black_freeze(plan=)`; `self_review.py`):** 2.10.5'ten

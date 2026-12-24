@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import re
 
-from conftest import ROOT
+from conftest import ROOT, depo_testi
 
 import doctor as DR
 
@@ -30,6 +30,7 @@ def test_doctor_accepts_updater_files(tmp_path):
     assert item["ok"], item
 
 
+@depo_testi
 def test_updater_refuses_half_install_before_writing_lock():
     t = (PACKAGE / "guncelle.ps1").read_text(encoding="utf-8-sig")
     guard = t.index(".kurulum-statik-tamam")

@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from conftest import ROOT, make_active_profile, run_hook
+from conftest import ROOT, make_active_profile, run_hook, depo_testi
 from test_store_stage import new_campaign
 from test_v160_plugins import fake_home  # noqa: F401  (fixture)
 from admem import editplan
@@ -221,6 +221,7 @@ def _ps(name):
     return (ROOT.parent / "musteri-paketi" / name).read_text(encoding="utf-8-sig")
 
 
+@depo_testi
 def test_install_and_update_require_hook_failure_mode_version():
     want = '[version]"2.1.295"'
     assert want in _ps("kur.ps1") and want in _ps("guncelle.ps1")

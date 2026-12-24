@@ -190,6 +190,20 @@ satırları. *Güven:* orta (birim testi; saha verisi yok).
 **Ders:** *Ne zaman:* bir denetim dış bir aracın çıktısını okuyorsa. *Ne yap:* araç başarısız olursa ya da beklenen satır gelmezse
 sonucu "temiz" değil "ölçülemedi" say. *Dayanak:* bu sürümün siyah kare/donma ve sarsıntı satırları. *Güven:* orta.
 
+## 2.10.30 (2026-12-24): depo testleri kurulu eklentide atlanır
+
+**Değişiklikler**
+
+| Bileşen | Tür | Etkilenen vaka / hücre | Gerekçe | Gözlenen fark | Harcama farkı | Karar |
+|---|---|---|---|---|---|---|
+| `tests/conftest.py` (`depo_testi`) ve onu kullanan 10 test | kurulum | her ilk kurulum | Sahada (2.10.29 özeti): 10 test deponun kökündeki dosyaları arayıp düştü; kurulu eklentide o dosyalar yok | Kurulu düzende düşen test kalmadı; depoda hepsi çalışıyor | yok | yardım etti (test) |
+| `.github/workflows/ci.yml` (`kurulu-duzen`) | denetim | her sürüm | CI yalnızca depo düzenini sınıyordu | Aynı testler kurulu düzende de çalışıyor | yok | yardım etti (test) |
+
+**Sahada:** henüz yok; aynı bilgisayardaki kurulumun sonucu beklenecek.
+
+**Ders:** *Ne zaman:* bir test eklenti klasörünün dışındaki bir dosyayı okuyorsa. *Ne yap:* `depo_testi` ile işaretle; kurulumun son
+kontrolü testleri müşterinin bilgisayarında çalıştırır. *Dayanak:* bu sürümün ilk satırı. *Güven:* yüksek.
+
 ## 2.10.29 (2026-12-24): son kontrolün baştan sona denenmesiyle çıkan iki hata
 
 **Değişiklikler**
@@ -199,7 +213,7 @@ sonucu "temiz" değil "ölçülemedi" say. *Dayanak:* bu sürümün siyah kare/d
 | `scripts/qc/checks.py` (`still_endcards`, `black_freeze`, `tech`), `scripts/render/self_review.py`, `skills/qc` | kalite kontrol | kapanış kartı kullanan her video | 2.10.5'te sona kadar süren donma yakalanınca bilerek sabit duran kapanış kartı da hata sayıldı | Sabit kart geçiyor; kapanıştan önceki ve videodaki donma hâlâ hata | yok | yardım etti (test) |
 | `hooks/upload_guard.py` (yorum), `scripts/setup/doctor.py` (`hooks_with_fixed_paths`) | kurulum | her ilk kurulum | Yorumdaki örnek yol doctor'ın gömülü yol maddesini kırmızı yapıyordu | Madde geçiyor ve her test koşusunda denetleniyor | yok | yardım etti (test) |
 
-**Sahada:** henüz yok; ilk Windows kurulumunun özeti beklenecek.
+**Sahada:** Windows dizüstünde duman testi, Türkçe video ve galeri geçti (galeri yaklaşık 13 dakika). Son denetim başka bir nedenle düştü (2.10.30).
 
 **Ders:** *Ne zaman:* kurulum adımlarına dokunan bir sürüm çıkıyorsa. *Ne yap:* yayından önce son kontrolü bir makinede baştan sona
 çalıştır; tek tek testlerin geçmesi yetmez. *Dayanak:* bu sürümün iki satırı. *Güven:* yüksek.

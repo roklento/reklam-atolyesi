@@ -7,6 +7,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from conftest import depo_testi
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "evals"))
 import etki_ozeti as EO  # noqa: E402
@@ -101,6 +103,7 @@ def test_known_quoting_cases_are_marked():
 
 # ---------- kapalı vakalar ----------
 
+@depo_testi
 def test_closed_cases_are_not_shipped_with_plugin():
     """2.10.14 (B17): kapalı vakalar plugin klasörüyle müşteriye gitmez; depoda izlenmez, kaydı proje dosyalarındadır."""
     tracked = subprocess.run(["git", "ls-files", "evals/kapali"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
@@ -243,6 +246,7 @@ def test_etki_defteri_has_new_columns_and_parses():
     assert EO.main([]) == 0
 
 
+@depo_testi
 def test_ci_runs_memorization_check_with_full_history():
     ci = (ROOT.parent / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
     assert "fetch-depth: 0" in ci and "ezber_denetimi.py" in ci

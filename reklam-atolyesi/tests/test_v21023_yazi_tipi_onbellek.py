@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 
-from conftest import ROOT
+from conftest import ROOT, depo_testi
 import scene_cache as SC
 
 
@@ -26,6 +26,7 @@ def test_font_package_version_changes_scene_key(tmp_path):
     assert key(a) == key(_lock(tmp_path / "c", {"inter": "5.3.0", "marka-yazi": "5.1.0"}))
 
 
+@depo_testi
 def test_updater_reinstalls_brand_fonts_after_clean_install():
     up = (ROOT.parent / "musteri-paketi" / "guncelle.ps1").read_text(encoding="utf-8-sig")
     i_read, i_copy, i_ci = up.index("@fontsource/*"), up.index("Copy-Item -LiteralPath (Join-Path $tpl 'package.json')"), up.index("@('ci',")
