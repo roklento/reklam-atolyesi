@@ -71,7 +71,7 @@ def _active_profile(s, name: str, account: str, product: str) -> dict:
     f.write_text("# Marka tanışması\n\nMarka A özeti (sentetik): ton nötr, CTA bağlantısı örnek.\n", encoding="utf-8")
     s.draft_check(p["id"], "S00a", str(f))  # 2.5.0: metin aşaması belgesi önce taslak denetiminden geçer
     r = s.stage_complete(p["id"], "S00a", [{"path": str(f)}], "marka tanışması (sentetik)")
-    s.gate_approve(p["id"], r["stage_run"]["id"], r["stage_run"]["output_version"], "onaylıyorum (duman testi)")
+    s.gate_approve(p["id"], r["stage_run"]["id"], r["stage_run"]["output_version"], "onaylıyorum")
     s.profile_update(p["id"], status="active")
     prod = s.product_upsert(p["id"], product, price=100, currency="TRY",
                             economics_json={"contribution": 40, "confirmed": True, "net_basket": 120},
@@ -81,7 +81,7 @@ def _active_profile(s, name: str, account: str, product: str) -> dict:
     pf.write_text("# Ürün kartı\n\nÜrün A kartı (sentetik): fiyat 100 TRY, katkı 40 (doğrulandı).\n", encoding="utf-8")
     s.draft_check(p["id"], "S00c", str(pf), scope_key=f"product:{prod['id']}")
     r = s.stage_complete(p["id"], "S00c", [{"path": str(pf)}], "ürün tanışması (sentetik)", scope_key=f"product:{prod['id']}")
-    s.gate_approve(p["id"], r["stage_run"]["id"], r["stage_run"]["output_version"], "onaylıyorum (duman testi)")
+    s.gate_approve(p["id"], r["stage_run"]["id"], r["stage_run"]["output_version"], "onaylıyorum")
     return {"profile_id": p["id"], "product_id": prod["id"]}
 
 

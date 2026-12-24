@@ -190,6 +190,21 @@ satırları. *Güven:* orta (birim testi; saha verisi yok).
 **Ders:** *Ne zaman:* bir denetim dış bir aracın çıktısını okuyorsa. *Ne yap:* araç başarısız olursa ya da beklenen satır gelmezse
 sonucu "temiz" değil "ölçülemedi" say. *Dayanak:* bu sürümün siyah kare/donma ve sarsıntı satırları. *Güven:* orta.
 
+## 2.10.28 (2026-12-24): kurulum duman testinin onay cümlesi
+
+**Değişiklikler**
+
+| Bileşen | Tür | Etkilenen vaka / hücre | Gerekçe | Gözlenen fark | Harcama farkı | Karar |
+|---|---|---|---|---|---|---|
+| `scripts/selftest/smoke.py` (`_active_profile`) | kurulum | her ürün × her kullanıcı (ilk kurulum) | Sahada (2.10.26 özeti): duman testinin 1, 3, 4, 5. adımları bir saniyede düştü; sentetik onay cümlesi 2.10.19'daki onay kuralına takılıyordu | Duman testi geçiyor; hızlı adımları her test koşusunda (`tests/test_v21028_duman_testi.py`) | yok | yardım etti (test) |
+| `scripts/render/render.py` (`run_node`), `scripts/render/render.mjs`, `scripts/setup/kurulum_dogrula.py` | kurulum | yavaş bilgisayar | Galeri kaydı boş kaldığı için çalışan galeri takıldı sanıldı | Render ilerlemesi ve iş sayısı adım kaydında | yok | ölçülecek (sahada galeri süresi) |
+| `scripts/render/render.py` (`gallery`), `render.mjs` (`shareBrowser`) | kurulum | yavaş bilgisayar | Bileşen başına 60 kare hazırlanıp 4'ü kullanılıyordu | 4 bileşen 68 sn'den 32 sn'ye; 42 bileşen referansla tutuyor (42,8 dB) | yok | yardım etti (ölçüm) |
+
+**Sahada:** galeri bir Windows dizüstünde işlemciyi %100 kullanarak 15 dakikayı aştı; süre özetten öğrenilecek.
+
+**Ders:** *Ne zaman:* bir kural sıkılaştırılıyorsa. *Ne yap:* kuralı kullanan bütün çağıranları, otomatik testlerde olmayan kurulum
+betikleri dahil, ara ve çalıştır. *Dayanak:* bu sürümün duman testi satırı. *Güven:* yüksek.
+
 ## 2.10.27 (2026-12-24): yarım ilk kurulumda güncelleyici kilidi
 
 **Değişiklikler**

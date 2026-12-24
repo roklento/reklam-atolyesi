@@ -5,7 +5,7 @@ deneme workflow'u, resmi kaynak kontrolleri). Bu betik aynı sürümün BU makin
   1. (güncellemede) veritabanı yedeği; açılışta bekleyen migration'lar kendi yedekleriyle uygulanır
   2. sentetik duman testi (12.12; data_dir/.selftest içinde, bitince silinir)
   3. final Türkçe render (2 sn, 1080×1920, ölçek 1) → 30. kare, kurulum sahibinin görsel olarak incelediği referans kareyle karşılaştırılır
-  4. animasyon galerisi (37 bileşen × 4 kare) → plugin'deki incelenmiş galeriyle bileşen bileşen karşılaştırılır
+  4. animasyon galerisi (42 bileşen × 4 kare) → plugin'deki incelenmiş galeriyle bileşen bileşen karşılaştırılır
   5. doctor --write-ok (testleri çalıştırır, hook ve MCP komutlarını gerçek yorumlayıcıyla dener, plugin kaydını doğrular)
 Karşılaştırma eşiği aşılamazsa ve konsol etkileşimliyse kareler açılır ve kullanıcıya sorulur; kaydın `by` alanı kimin baktığını yazar.
 
@@ -73,7 +73,8 @@ def tz_check() -> tuple[bool, dict]:
 
 def run_py(args: list[str], timeout: int, label: str) -> subprocess.CompletedProcess:
     """Alt adım: çıktı RUN_DIR/<label>.log dosyasına yazılır; süre dolarsa kontrol çökmez, adım 'süre aşımı' olarak kaydedilir (2.10.26)."""
-    env = dict(os.environ, PYTHONIOENCODING="utf-8", REKLAM_TEST_SURE_SINIRI=str(TEST_TIME_LIMIT_S))
+    env = dict(os.environ, PYTHONIOENCODING="utf-8", REKLAM_TEST_SURE_SINIRI=str(TEST_TIME_LIMIT_S),
+               REKLAM_RENDER_ILERLEME="1")  # 2.10.28: render ilerlemesi adım kaydına yazılır
     if RUN_DIR is not None:
         env["REKLAM_TEST_TAKILMA_KLASORU"] = str(RUN_DIR)
     log = (RUN_DIR or Path(tempfile.gettempdir())) / f"{label}.log"
@@ -370,7 +371,7 @@ def main() -> None:
         else:
             step("Türkçe final render ve görsel karşılaştırma", False, proc_info(cp, 1800, "turkce-render") or "render dosyası oluşmadı")
 
-        say("• Animasyon galerisi (37 bileşen, yaklaşık 6 dk)…")
+        say("• Animasyon galerisi (42 bileşen, yaklaşık 3-10 dk)…")
         g_dir = work / "galeri"
         g_out = g_dir / "gallery.png"
         cp = run_py([str(ROOT / "scripts" / "render" / "render.py"), "gallery", "--data-dir", str(data_dir), "--work", str(g_dir),

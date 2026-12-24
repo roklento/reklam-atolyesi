@@ -1,4 +1,4 @@
-# Reklam Atölyesi (reklam-atolyesi) · 2.10.27
+# Reklam Atölyesi (reklam-atolyesi) · 2.10.28
 
 Meta video reklamlarını **rakip analiziyle stratejiden yayın paketine** kadar üreten, yayındaki reklamları matematikle okuyup koçluk
 yapan ve her turda öğrenen bir Claude Code plugin'i. Marka, reklam hesabı ve ürünler **profil verisidir**; plugin kodu markadan bağımsızdır.
@@ -97,6 +97,18 @@ Kaynak: https://code.claude.com/docs/en/hooks#posttoolusefailure
 Python/Claude başlayamıyorsa hook çalışamaz; kullanıcı ekrandaki hatayı iletir. Arka plan log izleyicisi yoktur.
 
 ## Sürüm notları
+**2.10.28** — kurulumdaki duman testi kendi onay cümlesine takılıyordu
+- Migration yok, yeni bağımlılık yok. Müşteri paketi değişmedi (ZIP yeniden gönderilmez).
+- **Duman testi (`scripts/selftest/smoke.py`):** sentetik marka ve ürün tanışmasını "onaylıyorum (duman testi)" ile onaylıyordu. 2.10.19'dan
+  beri onay yalnızca onay sözcüklerinden oluşmalı; ek açıklama onay sayılmıyor. 1. adım düşüyor, verisine dayanan 3, 4 ve 5. adımlar da
+  düşüyordu; her ilk kurulumun son kontrolü "geçmedi" ile bitiyordu. Onay cümlesi "onaylıyorum" oldu. Duman testi otomatik testlerde
+  yoktu; hızlı adımları (1, 2, 5, 9) artık `tests/test_v21028_duman_testi.py` ile her koşuda çalışıyor.
+- **Render ilerlemesi (`scripts/render/render.py`, `render.mjs`):** `REKLAM_RENDER_ILERLEME` varsa render.mjs'nin ilerleme satırları
+  adım kaydına akar (`galeri.log`, `turkce-render.log`); her işin sonunda `n`/`of` yazılır. Son kontrol bu değişkeni verir. Galeri
+  yavaş bilgisayarda uzun sürebiliyor ve kayıt boş kaldığı için takıldı sanılıyordu.
+- **Galeri hızlandı (`render.py gallery`, `render.mjs` `shareBrowser`):** karşılaştırma bileşen başına 4 kare kullanıyordu ama 60 karelik
+  video hazırlanıyordu. Artık yalnızca o 4 kare çizilir ve tarayıcı bir kez açılır. 4 bileşenlik ölçümde 68 sn'den 32 sn'ye indi
+  (hazırlık dahil); 42 bileşen inceleme referansıyla tutuyor (ortalama 42,8 dB, eşik 30). Video kodlamasını Türkçe final render sınar.
 **2.10.27** — yarım ilk kurulumda güncelleyicinin bıraktığı kilit dosyası
 - Migration yok, yeni bağımlılık yok. **Müşteri paketi değişti (ZIP yeniden gönderilir):** `guncelle.ps1`.
 - **Kurulum (`scripts/setup/windows/kurulum.ps1`, `scripts/setup/doctor.py`):** güncelleyicinin `.guncelleme.lock` ve
