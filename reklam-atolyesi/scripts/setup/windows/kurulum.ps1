@@ -218,8 +218,9 @@ if ($have -eq $lockSha -and (Test-Path (Join-Path $nd "node_modules\remotion")))
 
 # --- 5. Doğrulama -------------------------------------------------------------------------------------------------------
 if ($DogrulamaYok) { Write-Uyari "Son kontrol atlandı (-DogrulamaYok). Kurulum tamamlanmış sayılmaz."; exit 0 }
-Write-Adim "5/5 Bu bilgisayarda son kontrol (yaklaşık 15-20 dakika; ilk deneme videosu hazırlanırken bir parça daha indirilir)"
+Write-Adim "5/5 Bu bilgisayarda son kontrol (bilgisayarın hızına göre 15-40 dakika; ilk deneme videosu hazırlanırken bir parça daha indirilir)"
 Write-Host "  Bu adımın ilerlemesi şu klasöre de yazılır: $DataDir\logs (en yeni kurulum-dogrulama klasöründeki ilerleme.txt)"
+Write-Host "  Kontrol yarıda kalırsa kur.cmd dosyasını 24 saat içinde yeniden çalıştırın; aynı sürümde geçen uzun adımlar tekrar edilmez."
 $args2 = @((Join-Path $Root "scripts\setup\kurulum_dogrula.py"), "--data-dir", $DataDir, "--etkilesimli", "--global-skills", $GlobalSkills,
            "--plugins", $Plugins)
 if ($Claude) { $args2 += @("--claude", $Claude) }

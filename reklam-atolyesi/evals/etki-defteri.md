@@ -190,6 +190,19 @@ satırları. *Güven:* orta (birim testi; saha verisi yok).
 **Ders:** *Ne zaman:* bir denetim dış bir aracın çıktısını okuyorsa. *Ne yap:* araç başarısız olursa ya da beklenen satır gelmezse
 sonucu "temiz" değil "ölçülemedi" say. *Dayanak:* bu sürümün siyah kare/donma ve sarsıntı satırları. *Güven:* orta.
 
+## 2.10.31 (2026-12-24): yarıda kalan ilk kurulumda geçen adımlar tekrar edilmez
+
+**Değişiklikler**
+
+| Bileşen | Tür | Etkilenen vaka / hücre | Gerekçe | Gözlenen fark | Harcama farkı | Karar |
+|---|---|---|---|---|---|---|
+| `scripts/setup/kurulum_dogrula.py` (`GecenAdimlar`, `setup_fingerprint`), `scripts/setup/windows/kurulum.ps1` | kurulum | yavaş bilgisayarda yarıda kalan ilk kurulum | Sahada son kontrol yaklaşık 34 dakika sürdü; yalnızca son adım düştüğünde de her şey baştan başlıyordu | Aynı sürümde ikinci denemede yalnızca kalan adımlar çalışıyor; sürüm, araç ya da dosya değişince hepsi baştan çalışıyor | yok | yardım etti (test) |
+
+**Sahada:** henüz yok.
+
+**Ders:** *Ne zaman:* uzun bir denetimin sonucu yeniden kullanılacaksa. *Ne yap:* sonucu etkileyen her şeyin parmak izine bağla, kuşkuda
+baştan çalıştır, son denetimi hiç atlama. *Dayanak:* bu sürümün satırı. *Güven:* orta.
+
 ## 2.10.30 (2026-12-24): depo testleri kurulu eklentide atlanır
 
 **Değişiklikler**
