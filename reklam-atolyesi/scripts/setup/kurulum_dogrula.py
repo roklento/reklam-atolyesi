@@ -12,13 +12,16 @@ Karşılaştırma eşiği aşılamazsa ve konsol etkileşimliyse kareler açıl�
 Kullanım: <data_dir>/.venv/Scripts/python.exe kurulum_dogrula.py --data-dir <data_dir> [--claude <claude>] [--deviations-json <dosya>]
           [--guncelleme] [--etkilesimli] [--work <geçici klasör>] [--json-out <özet.json>]
 Özet varsayılan olarak data_dir/logs/kurulum-dogrulama-<zaman>.json'a yazılır.
+Yarıda kalan ilk kurulumda 2., 3. ve 4. adımın geçen sonucu yeniden kullanılır (2.10.31; GecenAdimlar). 5. adım her zaman baştan çalışır.
 """
 from __future__ import annotations
 
 import argparse
 import datetime as dt
+import hashlib
 import json
 import os
+import platform
 import re
 import shutil
 import subprocess
@@ -54,6 +57,98 @@ def say(msg: str) -> None:
                 fh.write(f"{dt.datetime.now().strftime('%H:%M:%S')} {msg}\n")
         except OSError:
             pass
+
+
+# 2.10.31: geçen bir adımın sonucu bu süre içinde yeniden kullanılır. Süre dolunca adım baştan çalışır.
+REUSE_MAX_AGE_S = 24 * 3600
+_IZ_DISI = {"__pycache__", ".pytest_cache", "node_modules", ".git"}
+
+
+def _sha_file(p: Path) -> str:
+    h = hashlib.sha256()
+    with open(p, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _tool_version(name: str, arg: str) -> str:
+    exe = shutil.which(name)
+    if not exe:
+        raise OSError(f"{name} bulunamadı")
+    cp = subprocess.run([exe, arg], capture_output=True, stdin=subprocess.DEVNULL, timeout=60)
+    if cp.returncode != 0:
+        raise OSError(f"{name} {arg}: çıkış kodu {cp.returncode}")
+    return f"{exe}|{cp.stdout.decode('utf-8', 'replace').splitlines()[0]}"
+
+
+def setup_fingerprint(data_dir: Path, root: Path | None = None) -> str | None:
+    """Sonucu etkileyen her şeyin parmak izi: eklentinin bütün dosyaları, Python paketleri, video programları, araçlar, işletim sistemi.
+    Biri değişirse eski sonuç kullanılmaz. Hesaplanamazsa None döner ve bütün adımlar baştan çalışır."""
+    import importlib.metadata as md
+    root = root or ROOT
+    try:
+        h = hashlib.sha256()
+        files = []
+        for base, dirs, names in os.walk(root):
+            dirs[:] = [d for d in dirs if d not in _IZ_DISI]
+            files += [Path(base) / n for n in names if not n.endswith(".pyc")]
+        for f in sorted(files, key=lambda x: x.relative_to(root).as_posix()):
+            h.update(f"{f.relative_to(root).as_posix()}\0{_sha_file(f)}\n".encode("utf-8"))
+        parts = [sys.version, platform.platform(), _tool_version("node", "-v"), _tool_version("ffmpeg", "-version"),
+                 _sha_file(data_dir / ".node" / "node_modules" / ".package-lock.json"),
+                 *sorted(f"{d.metadata['Name']}=={d.version}" for d in md.distributions())]
+        h.update("\n".join(parts).encode("utf-8"))
+        return h.hexdigest()
+    except Exception:
+        return None
+
+
+class GecenAdimlar:
+    """Yarıda kalan ilk kurulumda geçen uzun adımların kaydı: data_dir/logs/gecen-adimlar/<adım>/ (2.10.31).
+
+    Yalnızca GEÇEN sonuç saklanır. Sonuç ancak parmak izi aynıysa, 24 saatten yeniyse ve saklanan dosyalar bozulmamışsa kullanılır;
+    kuşkulu her durumda adım baştan çalışır. Kurulum tamamlanınca kayıt silinir. iz None ise (güncelleme) hiçbir şey okunmaz, yazılmaz."""
+
+    def __init__(self, data_dir: Path, iz: str | None) -> None:
+        self.dir = data_dir / "logs" / "gecen-adimlar"
+        self.iz = iz
+
+    def kaydet(self, adim: str, sonuc: dict, dosyalar: dict[str, Path] | None = None) -> None:
+        if self.iz is None:
+            return
+        d = self.dir / adim
+        try:
+            shutil.rmtree(d, ignore_errors=True)
+            d.mkdir(parents=True, exist_ok=True)
+            shas = {}
+            for ad, src in (dosyalar or {}).items():
+                shutil.copyfile(src, d / ad)
+                shas[ad] = _sha_file(d / ad)
+            tmp = d / "kayit.tmp"
+            tmp.write_text(json.dumps({"iz": self.iz, "at": time.time(), "sonuc": sonuc, "dosyalar": shas}, ensure_ascii=False, indent=1),
+                           encoding="utf-8")
+            tmp.replace(d / "kayit.json")  # kayıt en son yazılır: yarım kalan kopya geçmiş sayılmaz
+        except OSError:
+            shutil.rmtree(d, ignore_errors=True)
+
+    def oku(self, adim: str) -> tuple[dict, str] | None:
+        """(sonuç, geçtiği saat) ya da None."""
+        if self.iz is None:
+            return None
+        d = self.dir / adim
+        try:
+            k = json.loads((d / "kayit.json").read_text(encoding="utf-8"))
+            if k["iz"] != self.iz or not 0 <= time.time() - k["at"] <= REUSE_MAX_AGE_S:
+                return None
+            if any(_sha_file(d / ad) != sha for ad, sha in k["dosyalar"].items()) or not isinstance(k["sonuc"], dict):
+                return None
+            return k["sonuc"], dt.datetime.fromtimestamp(k["at"]).strftime("%d.%m %H:%M")
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            return None
+
+    def sil(self) -> None:
+        shutil.rmtree(self.dir, ignore_errors=True)
 
 
 def tz_check() -> tuple[bool, dict]:
@@ -332,6 +427,10 @@ def main() -> None:
         summary["steps"].append({"step": name, "ok": bool(ok), "detail": detail})
         say(f"{'✔' if ok else '✘'} {name}")
 
+    def reused(name: str, at: str) -> None:
+        summary["steps"].append({"step": name, "ok": True, "detail": {"onceki_denemede_gecti": at}})
+        say(f"✔ {name}: önceki denemede geçti ({at}), tekrar edilmedi")
+
     try:
         tz_ok, tz_detail = tz_check()
         step("Saat dilimi verisi", tz_ok, tz_detail)
@@ -348,45 +447,71 @@ def main() -> None:
                 step("Güncelleme öncesi veritabanı yedeği", False, f"{type(e).__name__}: {e}")
                 finish(summary, a, t_all, ok=False)
 
-        say("• Sentetik duman testi (yaklaşık 5 dk)…")
-        cp = run_py([str(ROOT / "scripts" / "selftest" / "smoke.py"), "--data-dir", str(data_dir), "--out", str(work / "smoke.json")], 3600, "duman-testi")
-        smoke = json.loads((work / "smoke.json").read_text(encoding="utf-8")) if (work / "smoke.json").exists() else {}
-        step("Sentetik duman testi (9 adım)", cp.returncode == 0 and smoke.get("ok") is True,
-             {"steps": [(s["step"], s["ok"]) for s in smoke.get("steps", [])],
-              "errors": [s.get("error") for s in smoke.get("steps", []) if not s["ok"]], **proc_info(cp, 3600, "duman-testi")})
+        # Güncellemede (veritabanı var) her adım baştan çalışır; yeniden kullanma yalnızca yarıda kalan ilk kurulum içindir.
+        gecen = GecenAdimlar(data_dir, None if a.guncelleme else setup_fingerprint(data_dir))
 
-        say("• Türkçe karakterli final render…")
+        ad = "Sentetik duman testi (9 adım)"
+        if onceki := gecen.oku("duman-testi"):
+            (work / "smoke.json").write_text(json.dumps(onceki[0], ensure_ascii=False, indent=1), encoding="utf-8")
+            reused(ad, onceki[1])
+        else:
+            say("• Sentetik duman testi (yaklaşık 5 dk)…")
+            cp = run_py([str(ROOT / "scripts" / "selftest" / "smoke.py"), "--data-dir", str(data_dir), "--out", str(work / "smoke.json")], 3600, "duman-testi")
+            smoke = json.loads((work / "smoke.json").read_text(encoding="utf-8")) if (work / "smoke.json").exists() else {}
+            ok = cp.returncode == 0 and smoke.get("ok") is True
+            step(ad, ok, {"steps": [(s["step"], s["ok"]) for s in smoke.get("steps", [])],
+                          "errors": [s.get("error") for s in smoke.get("steps", []) if not s["ok"]], **proc_info(cp, 3600, "duman-testi")})
+            if ok:
+                gecen.kaydet("duman-testi", smoke)
+
+        ad = "Türkçe final render ve görsel karşılaştırma"
         tr_dir = work / "tr"
         tr_out = tr_dir / "tr_final.mp4"
-        cp = run_py([str(ROOT / "scripts" / "render" / "render.py"), "turkish", "--data-dir", str(data_dir), "--work", str(tr_dir),
-                     "--out", str(tr_out)], 1800, "turkce-render")
-        still = tr_out.with_suffix(".png")
-        if cp.returncode == 0 and still.exists():
-            cmp = compare_turkish(still)
-            vr = review_record(cmp, "30. kare", [still, TR_REFERENCE], a.etkilesimli,
-                               "Açılan iki görselde Türkçe harfler (ğ ş ı İ ç ö ü) aynı ve doğru çizilmiş mi?")
-            (work / "turkish.json").write_text(json.dumps({"out": str(tr_out), "still": str(still), "visual_review": vr}, ensure_ascii=False,
-                                                          indent=1), encoding="utf-8")
-            step("Türkçe final render ve görsel karşılaştırma", vr["ok"], cmp)
+        if onceki := gecen.oku("turkce-render"):
+            # doctor videonun boyutunu ve süresini yeniden ölçer; saklanan videoyu okur
+            (work / "turkish.json").write_text(json.dumps({**onceki[0], "out": str(gecen.dir / "turkce-render" / tr_out.name)},
+                                                          ensure_ascii=False, indent=1), encoding="utf-8")
+            reused(ad, onceki[1])
         else:
-            step("Türkçe final render ve görsel karşılaştırma", False, proc_info(cp, 1800, "turkce-render") or "render dosyası oluşmadı")
+            say("• Türkçe karakterli final render…")
+            cp = run_py([str(ROOT / "scripts" / "render" / "render.py"), "turkish", "--data-dir", str(data_dir), "--work", str(tr_dir),
+                         "--out", str(tr_out)], 1800, "turkce-render")
+            still = tr_out.with_suffix(".png")
+            if cp.returncode == 0 and still.exists():
+                cmp = compare_turkish(still)
+                vr = review_record(cmp, "30. kare", [still, TR_REFERENCE], a.etkilesimli,
+                                   "Açılan iki görselde Türkçe harfler (ğ ş ı İ ç ö ü) aynı ve doğru çizilmiş mi?")
+                tr = {"out": str(tr_out), "still": str(still), "visual_review": vr}
+                (work / "turkish.json").write_text(json.dumps(tr, ensure_ascii=False, indent=1), encoding="utf-8")
+                step(ad, vr["ok"], cmp)
+                if vr["ok"]:
+                    gecen.kaydet("turkce-render", {"visual_review": vr}, {tr_out.name: tr_out})
+            else:
+                step(ad, False, proc_info(cp, 1800, "turkce-render") or "render dosyası oluşmadı")
 
-        say("• Animasyon galerisi (42 bileşen, yaklaşık 3-10 dk)…")
-        g_dir = work / "galeri"
-        g_out = g_dir / "gallery.png"
-        cp = run_py([str(ROOT / "scripts" / "render" / "render.py"), "gallery", "--data-dir", str(data_dir), "--work", str(g_dir),
-                     "--out", str(g_out)], 3600, "galeri")
-        g = last_json(cp)
-        if cp.returncode == 0 and g_out.exists():
-            cmp = compare_gallery(g_out)
-            vr = review_record(cmp, "galeri", [g_out, GALLERY_REFERENCE], a.etkilesimli,
-                               "Açılan iki galeride bileşenler aynı görünüyor ve hiçbiri boş/bozuk değil mi?")
-            g["visual_review"] = vr
-            (work / "gallery.json").write_text(json.dumps(g, ensure_ascii=False, indent=1), encoding="utf-8")
-            step("Animasyon galerisi ve görsel karşılaştırma", vr["ok"] and not g.get("failed") and not g.get("frames_all_black"),
-                 {"components": g.get("components"), "failed": g.get("failed"), "comparison": cmp})
+        ad = "Animasyon galerisi ve görsel karşılaştırma"
+        if onceki := gecen.oku("galeri"):
+            (work / "gallery.json").write_text(json.dumps(onceki[0], ensure_ascii=False, indent=1), encoding="utf-8")
+            reused(ad, onceki[1])
         else:
-            step("Animasyon galerisi ve görsel karşılaştırma", False, proc_info(cp, 3600, "galeri") or "galeri dosyası oluşmadı")
+            say("• Animasyon galerisi (42 bileşen, yaklaşık 3-10 dk)…")
+            g_dir = work / "galeri"
+            g_out = g_dir / "gallery.png"
+            cp = run_py([str(ROOT / "scripts" / "render" / "render.py"), "gallery", "--data-dir", str(data_dir), "--work", str(g_dir),
+                         "--out", str(g_out)], 3600, "galeri")
+            g = last_json(cp)
+            if cp.returncode == 0 and g_out.exists():
+                cmp = compare_gallery(g_out)
+                vr = review_record(cmp, "galeri", [g_out, GALLERY_REFERENCE], a.etkilesimli,
+                                   "Açılan iki galeride bileşenler aynı görünüyor ve hiçbiri boş/bozuk değil mi?")
+                g["visual_review"] = vr
+                (work / "gallery.json").write_text(json.dumps(g, ensure_ascii=False, indent=1), encoding="utf-8")
+                ok = bool(vr["ok"] and not g.get("failed") and not g.get("frames_all_black"))
+                step(ad, ok, {"components": g.get("components"), "failed": g.get("failed"), "comparison": cmp})
+                if ok:
+                    gecen.kaydet("galeri", g)
+            else:
+                step(ad, False, proc_info(cp, 3600, "galeri") or "galeri dosyası oluşmadı")
 
         dev_json = a.deviations_json
         rec, gdet = handle_global_skills(data_dir, a.global_skills, a.etkilesimli)
@@ -487,6 +612,8 @@ def finish(summary: dict, a, t_all: float, ok: bool) -> None:
         out = Path(summary["data_dir"]) / "logs" / f"kurulum-dogrulama-{getattr(a, 'stamp', None) or dt.datetime.now().strftime('%Y%m%dT%H%M%S')}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(text, encoding="utf-8")
+    if ok:
+        GecenAdimlar(Path(summary["data_dir"]), None).sil()  # kurulum tamam: yarım kurulum kaydı gerekmez
     if ok and not a.work:
         shutil.rmtree(summary["work"], ignore_errors=True)  # geçici render ve rapor dosyaları; başarısızlıkta inceleme için kalır
         if RUN_DIR is not None:  # adım kayıtları yalnızca başarısızlıkta gerekir
