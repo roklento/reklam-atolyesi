@@ -1909,7 +1909,7 @@
    "workflows": "ac1005215b3300b5d386e9fbdc4f1b6e9253b314cb367c257a0df0bb8e83d0f2",
    "hooks": "eaacc5be3ff86eddd38e7d0d933a340214b3774d4f9b35462da8c7b605e3bc4d",
    "ad_memory": "1bf49e430a294ccc790e23cb10f3acbf272c4ce80c290d7127eb790690c0f572",
-   "scripts": "1ca0febdfe455b403510a91846308df624b49b5abc9e8f51f86e71d759b87687",
+   "scripts": "85d06fc77e8449fb8170290381e3191313a437101ce536a94612d035bbe2aa35",
    "templates": "ba71bed5eedeb80e2e3f26b73c316a6eecf149555a29820981131ea1a581991e",
    "vendor_skills": "4a40ea830f898c6df297ada7187782e6635dfe6c26576e3403c09c92d18940af",
    "rules": "6301e0387523175e2e68eff87f5461f5a7179560fa0f1e4e8f7bf120b0d1341a",
@@ -2087,7 +2087,7 @@
     },
     {
      "id": "hafiza",
-     "do": "ilk profile memory_add ile bir not ekle; aynı sözcüğü iki profilde de memory_search ile ara",
+     "do": "ilk profile memory_add(layer='preference', kind='style', content, source='user') ile bir not ekle; aynı sözcüğü iki profilde de memory_search ile ara",
      "expect": "not ilk profilde bulundu, ikinci profilde bulunmadı"
     },
     {
@@ -2122,7 +2122,7 @@
   "workflows": "ac1005215b3300b5d386e9fbdc4f1b6e9253b314cb367c257a0df0bb8e83d0f2",
   "hooks": "eaacc5be3ff86eddd38e7d0d933a340214b3774d4f9b35462da8c7b605e3bc4d",
   "ad_memory": "1bf49e430a294ccc790e23cb10f3acbf272c4ce80c290d7127eb790690c0f572",
-  "scripts": "1ca0febdfe455b403510a91846308df624b49b5abc9e8f51f86e71d759b87687",
+  "scripts": "85d06fc77e8449fb8170290381e3191313a437101ce536a94612d035bbe2aa35",
   "templates": "ba71bed5eedeb80e2e3f26b73c316a6eecf149555a29820981131ea1a581991e",
   "vendor_skills": "4a40ea830f898c6df297ada7187782e6635dfe6c26576e3403c09c92d18940af",
   "rules": "6301e0387523175e2e68eff87f5461f5a7179560fa0f1e4e8f7bf120b0d1341a",

@@ -146,7 +146,7 @@ ACCEPTANCE_STEPS = [
      "expect": "ürün, yazılan ad, fiyat ve para birimiyle geri geldi"},
     {"id": "profil_yalitimi", "do": "ikinci profilin profile_id değeri ve ilk profilin product_id değeriyle product_upsert çağır",
      "expect": "çağrı reddedildi; ilk profilin ürünü değişmedi"},
-    {"id": "hafiza", "do": "ilk profile memory_add ile bir not ekle; aynı sözcüğü iki profilde de memory_search ile ara",
+    {"id": "hafiza", "do": "ilk profile memory_add(layer='preference', kind='style', content, source='user') ile bir not ekle; aynı sözcüğü iki profilde de memory_search ile ara",
      "expect": "not ilk profilde bulundu, ikinci profilde bulunmadı"},
     {"id": "devam_notu", "do": "ilk profilde checkpoint_save(stage='S00a', state), checkpoint_get, checkpoint_close, yeniden checkpoint_get",
      "expect": "not kaydedildiği gibi okundu; kapatılınca açık notlardan çıktı"},
