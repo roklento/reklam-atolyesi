@@ -5,7 +5,7 @@ Alt komutlar:
   upgrade  --project <campaign>/src [--dry-run]            eski projeyi güncel şablona getirir (yalnızca elle değiştirilmemiş dosyalar; 2.0.0)
   plan     --data-dir D --project P --plan plan.json --out x.mp4 [--style s.json] [--scene-map m.json] [--captions w.json]
            [--quality preview|final] [--parallel-jobs J] [--still N] [--no-cache]
-  gallery  --data-dir D --work W --out gallery.png [--components A,B]   (bileşen başına 1 sabit kare + 2 sn test, galeride 4 kare)
+  gallery  --data-dir D --work W --out gallery.png [--components A,B]   (bileşen başına 2 sn testten 4 kare)
   turkish  --data-dir D --work W --out tr.mp4                           (final 2 sn 1080×1920, Türkçe karakterler)
 Önizleme 0,5 ölçek (tek sayılar çift sayıya yuvarlanır); final ölçek 1, final ara dosyalardan. Toplam işçi bütçesi
 max(1, floor(CPU/2)); dışarıda J paralel render varsa her birinin concurrency'si floor(bütçe/J). Bellek hatasında 1 ile yeniden dener.
@@ -16,8 +16,10 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import time
@@ -157,7 +159,13 @@ def run_node(data_dir: Path, cfg: dict) -> dict:
         json.dump(cfg, fh, ensure_ascii=False)
         cfg_path = fh.name
     try:
-        r = run(["node", str(RENDER_MJS), cfg_path], cwd=str(nd), check=False, timeout=3600)
+        if os.environ.get("REKLAM_RENDER_ILERLEME"):
+            # 2.10.28: kurulumdaki son kontrol: render.mjs'nin ilerleme satırları (stderr) doğrudan adım kaydına akar; kullanıcı
+            # galerinin ilerlediğini kayıtta görür. Sonuç satırı stdout'tan okunur; giriş kapalıdır.
+            r = subprocess.run(["node", str(RENDER_MJS), cfg_path], cwd=str(nd), stdout=subprocess.PIPE, stderr=None, stdin=subprocess.DEVNULL,
+                               text=True, encoding="utf-8", errors="replace", timeout=3600)
+        else:
+            r = run(["node", str(RENDER_MJS), cfg_path], cwd=str(nd), check=False, timeout=3600)
     finally:
         Path(cfg_path).unlink(missing_ok=True)
     line = (r.stdout.strip().splitlines() or ["{}"])[-1]
@@ -323,8 +331,12 @@ def render_plan(data_dir: Path, project: Path, plan: dict, out: Path, style: dic
                               "glsl": any(l.get("component") in ("LightRays", "ParticleSwirl", "HeatShimmer") for s in plan["scenes"] for l in s["layers"])}}
 
 
-def gallery(data_dir: Path, work: Path, out: Path, names: list[str] | None, parallel_jobs: int = 1) -> dict:
-    """Her bileşen: 1 sabit kare + 2 sn test; galeri her bileşen için 2 sn testten eşit aralıklı 4 kare gösterir (5.12)."""
+GALLERY_FRAMES = (8, 23, 38, 53)  # 2 sn'lik testin (30 fps) 0,25 / 0,75 / 1,25 / 1,75. saniyeleri
+
+
+def gallery(data_dir: Path, work: Path, out: Path, names: list[str] | None) -> dict:
+    """Her bileşen: 2 sn testten eşit aralıklı 4 kare (5.12). 2.10.28: yalnızca bu 4 kare çizilir; önceden bileşen başına 60 karelik
+    tam boy video hazırlanıyordu ve yavaş bilgisayarda bir saati aşıyordu. Video kodlamasını Türkçe final render sınar."""
     from PIL import Image, ImageDraw, ImageFont
     proj = work / "gallery_project"
     init_project(proj, force_library=True)
@@ -339,13 +351,12 @@ def gallery(data_dir: Path, work: Path, out: Path, names: list[str] | None, para
     names = list(dict.fromkeys(names))
     gdir = work / "gallery"
     gdir.mkdir(parents=True, exist_ok=True)
-    conc = per_render_concurrency(parallel_jobs)
     jobs = []
     for n in names:
-        jobs.append({"composition": "Gallery", "inputProps": {"component": n}, "out": str(gdir / f"{n}.png"), "still": 30, "scale": 1, "quality": "final"})
-        jobs.append({"composition": "Gallery", "inputProps": {"component": n}, "out": str(gdir / f"{n}.mp4"), "scale": 1, "quality": "preview", "concurrency": conc})
+        for k, fr in enumerate(GALLERY_FRAMES):
+            jobs.append({"composition": "Gallery", "inputProps": {"component": n}, "out": str(gdir / f"{n}_k{k}.png"), "still": fr, "scale": 1, "quality": "final"})
     t0 = time.time()
-    res = run_node(data_dir, {"entry": str(proj / "index.ts"), "publicDir": str(proj / "public"), "bundleOut": str(proj / ".bundle"), "jobs": jobs})
+    res = run_node(data_dir, {"entry": str(proj / "index.ts"), "publicDir": str(proj / "public"), "bundleOut": str(proj / ".bundle"), "shareBrowser": True, "jobs": jobs})
     tw, th = 180, 320
     cols_per_comp = 4
     comps_per_row = 2
@@ -360,13 +371,13 @@ def gallery(data_dir: Path, work: Path, out: Path, names: list[str] | None, para
         font = ImageFont.load_default()
     report = []
     for idx, n in enumerate(names):
-        mp4 = gdir / f"{n}.mp4"
-        ok = mp4.exists() and (gdir / f"{n}.png").exists()
+        stills = [gdir / f"{n}_k{k}.png" for k in range(len(GALLERY_FRAMES))]
+        ok = all(p.exists() for p in stills)
         frames = []
         if ok:
-            for k, t in enumerate((0.25, 0.75, 1.25, 1.75)):
+            for k, src in enumerate(stills):
                 fp = gdir / f"{n}_f{k}.png"
-                ffmpeg(["-ss", f"{t}", "-i", str(mp4), "-frames:v", "1", "-vf", f"scale={tw}:{th}", str(fp)], check=False)
+                ffmpeg(["-i", str(src), "-frames:v", "1", "-vf", f"scale={tw}:{th}", str(fp)], check=False)
                 frames.append(fp)
         r, c = idx // comps_per_row, idx % comps_per_row
         x0, y0 = c * (cols_per_comp * tw + 20), r * (th + 30)

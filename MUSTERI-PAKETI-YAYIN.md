@@ -1,4 +1,4 @@
-# Müşteri paketi — 2.10.27
+# Müşteri paketi — 2.10.28
 
 `musteri-paketi/` müşteriye gönderilir: ilk kurulum `kur.cmd`, sonraki güncellemeler `guncelle.cmd`. Yarıda kalmış (doğrulaması
 tamamlanmamış) ilk kurulumda `kur.cmd` kayıtlı veri klasörüyle kaldığı yerden sürer (2.0.0).
@@ -17,10 +17,12 @@ Loglar otomatik gönderilmez; otomatik geri alma yapılmaz. Yedekler `backups`, 
 
 ## Yayın
 
-Dağıtım hedefi: `roklento/reklam-atolyesi` deposunun `main` dalı, sürüm **2.10.27**.
+Dağıtım hedefi: `roklento/reklam-atolyesi` deposunun `main` dalı, sürüm **2.10.28**.
 Müşteri güncelleyicisi bu depoda yayımlanan sürümü alır.
 Güncelleyici, yeni hata bildirimi kodu bulunmayan eski sürüme gelirse başarı demek yerine açıklayıcı hata verir.
 Sonraki yayınlarda plugin sürümünü artırın ve manifesti güncel tutun.
+2.10.28 migration içermez, yeni bağımlılık yok. Müşteri paketi değişmedi (ZIP yeniden gönderilmez). Müşterinin gördüğü değişiklik:
+ilk kurulumun son kontrolü artık duman testinde kendiliğinden düşmüyor; galeri daha hızlı bitiyor ve ilerlemesi kayıt klasöründe görünüyor.
 2.10.27 migration içermez, yeni bağımlılık yok. **Müşteri paketi değişti (ZIP yeniden gönderilir):** `guncelle.ps1`. Müşterinin
 gördüğü değişiklik: ilk kurulum bitmeden `guncelle.cmd` çalıştırılırsa güncelleme başlamaz, `kur.cmd`'yi çalıştırması söylenir.
 Daha önce böyle bir deneme yapılmışsa `kur.cmd` artık durmadan devam eder.
