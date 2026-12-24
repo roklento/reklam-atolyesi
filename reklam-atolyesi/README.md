@@ -1,4 +1,4 @@
-# Reklam Atölyesi (reklam-atolyesi) · 2.10.28
+# Reklam Atölyesi (reklam-atolyesi) · 2.10.29
 
 Meta video reklamlarını **rakip analiziyle stratejiden yayın paketine** kadar üreten, yayındaki reklamları matematikle okuyup koçluk
 yapan ve her turda öğrenen bir Claude Code plugin'i. Marka, reklam hesabı ve ürünler **profil verisidir**; plugin kodu markadan bağımsızdır.
@@ -97,6 +97,14 @@ Kaynak: https://code.claude.com/docs/en/hooks#posttoolusefailure
 Python/Claude başlayamıyorsa hook çalışamaz; kullanıcı ekrandaki hatayı iletir. Arka plan log izleyicisi yoktur.
 
 ## Sürüm notları
+**2.10.29** — ilk kurulumun son kontrolünü düşüren iki hata daha
+- Migration yok, yeni bağımlılık yok. Müşteri paketi değişmedi (ZIP yeniden gönderilmez).
+- **Sabit kapanış kartı donma sayılmaz (`scripts/qc/checks.py` `still_endcards`, `black_freeze(plan=)`; `self_review.py`):** 2.10.5'ten
+  beri dosya sonuna kadar süren donma da yakalanıyor; animasyonu bitip sabit duran kapanış kartı bu yüzden teknik QC'den kalıyordu (duman
+  testinin 4. adımı ve gerçek videolar). İçinde video katmanı olmayan `endcard` sahnesinin içinde kalan durma `endcard_hold`'a yazılır.
+  Kapanıştan önce başlayan ya da kapanıştaki videonun donması hâlâ hatadır; plan verilmezse kural eskisi gibidir.
+- **Doctor'ın sabit yol maddesi (`hooks/upload_guard.py`):** 2.10.20'de eklenen bir yorumdaki örnek Windows yolu "hook'larda gömülü yol yok"
+  maddesini her kurulumda kırmızı yapıyordu. Örnek düzeltildi; madde artık otomatik testlerde de çalışır (`doctor.hooks_with_fixed_paths`).
 **2.10.28** — kurulumdaki duman testi kendi onay cümlesine takılıyordu
 - Migration yok, yeni bağımlılık yok. Müşteri paketi değişmedi (ZIP yeniden gönderilmez).
 - **Duman testi (`scripts/selftest/smoke.py`):** sentetik marka ve ürün tanışmasını "onaylıyorum (duman testi)" ile onaylıyordu. 2.10.19'dan

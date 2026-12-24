@@ -28,7 +28,7 @@ S12 tamam: `creatives` kayıtları (test + yedek), planlar, miks raporları.
 1. `stage_start(profile_id, "S13", campaign_id, cycle_id)`.
 2. **Teknik QC (otomatik)** her dosya için:
    `PY PR/scripts/qc/checks.py tech --video <mp4> --plan <plan.json> --expect-duration <sn> --format <9x16|4x5|1x1>` (süre, çözünürlük,
-   fps, codec/profil, yuv420p, AAC 48 kHz, faststart, -14 LUFS ±1, ≤ -1 dBTP, siyah kare/donma **bütün videoda**, güvenli alan),
+   fps, codec/profil, yuv420p, AAC 48 kHz, faststart, -14 LUFS ±1, ≤ -1 dBTP, siyah kare/donma **bütün videoda**; içinde video olmayan kapanış kartının sabit durması donma sayılmaz (2.10.29), güvenli alan),
    `checks.py black --video <mp4>`, `checks.py safe --plan <plan.json> --style <style.json> [--captions <captions.json>] --layout <mp4>.layout.json` (yazı bloklarının üst ve alt kenarı, altyazı dahil, güvenli alanda ve okunacak kadar ekranda: 2.10.18'den beri uzunluğa göre, saniyede 15 harf + 0,5 sn, en az 1,5 sn; konumlar şablonla aynı tablodan, blok boyu render ölçümünden; "yazı sığmıyor" sorunu metin kısaltılarak ya da bileşen değiştirilerek giderilir, asla kabul edilmez), font glif kapsamı
    (`PY PR/scripts/qc/font_coverage.py --plan <plan.json> --project <kampanya>/src --data-dir DD`; eksik karakter ya da yüklenmeyen font →
    düzeltme notu), kontak sayfası (`contact_sheet.py --per-second`) ve yazı şeritleri (`contact_sheet.py --text-bands --plan <plan.json>`;
