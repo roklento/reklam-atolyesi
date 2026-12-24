@@ -71,7 +71,11 @@ class Report:
 
 
 def _run(args: list[str], timeout: int = 120, **kw) -> subprocess.CompletedProcess:
-    return subprocess.run(args, capture_output=True, timeout=timeout, **kw)
+    # 2.10.26: süre dolarsa doctor çökmez; madde kırmızı olur ve nedeni "süre aşımı" diye yazılır.
+    try:
+        return subprocess.run(args, capture_output=True, timeout=timeout, **kw)
+    except subprocess.TimeoutExpired:
+        return subprocess.CompletedProcess(args, 124, b"", f"[süre aşımı] {timeout} sn içinde bitmedi: {' '.join(map(str, args))[:300]}".encode("utf-8"))
 
 
 def _ver(text: str) -> tuple[int, ...]:
@@ -428,12 +432,17 @@ def check_tests(r: Report, results: dict, run_tests: bool, data_dir: Path) -> di
     pj = results.get("pytest")
     if run_tests or not pj:
         env = dict(os.environ, PYTHONIOENCODING="utf-8")
-        pr = _run([str(py), "-m", "pytest", "tests", "-q", "-p", "no:cacheprovider"], timeout=3600, cwd=str(ROOT), env=env)
+        from common import run_logged  # çıktı dosyaya: Windows'ta açık kalan torun süreç boruyu tutup bekletmesin (2.10.26)
+        log = Path(tempfile.gettempdir()) / f"reklam-atolyesi-doctor-pytest-{os.getpid()}.log"
+        pr = run_logged([str(py), "-m", "pytest", "tests", "-q", "-p", "no:cacheprovider"], log, timeout=3600, cwd=str(ROOT), env=env)
         out = pr.stdout.decode("utf-8", "replace")
+        log.unlink(missing_ok=True)
         m = re.search(r"(\d+) passed", out)
         f = re.search(r"(\d+) failed", out)
         pj = {"passed": int(m.group(1)) if m else 0, "failed": int(f.group(1)) if f else 0, "returncode": pr.returncode,
               "summary": out.strip().splitlines()[-1] if out.strip() else ""}
+        if pr.returncode != 0:  # hangi test düştü ya da takıldı: son satırlar kurulum özetine girer
+            pj["tail"] = out[-3000:]
     ok = pj.get("returncode") == 0 and pj.get("failed", 1) == 0 and pj.get("passed", 0) > 0
     r.add("pytest", "Otomatik (O) testler: veri deposu, aşama makinesi, hook'lar, medya, analitik, hafıza, rekabet", ok, pj)
     return pj

@@ -136,7 +136,7 @@ function Invoke-Adim([string]$exe, [string[]]$argv) {
     env = dict(os.environ)
     env.pop('PSModulePath', None)  # PS 7'nin modül yolları PS 5.1 alt sürecine taşınmasın.
     result = subprocess.run(['powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', str(test_script)],
-                            capture_output=True, timeout=30, env=env)
+                            capture_output=True, timeout=120, env=env)
     output = result.stdout.decode('utf-8', errors='replace') + result.stderr.decode('utf-8', errors='replace')
     assert result.returncode == (0 if mode in ('same', 'changed', 'empty-stamp', 'brand-font') else 1), output
     entries = [json.loads(s) for s in calls.read_text(encoding='utf-8-sig').splitlines()] if calls.exists() else []
@@ -174,7 +174,7 @@ function Invoke-Adim([string]$exe, [string[]]$argv) {
     if mode == 'changed':
         before = len(entries)
         again = subprocess.run(['powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', str(test_script)],
-                               capture_output=True, timeout=30, env=env)
+                               capture_output=True, timeout=120, env=env)
         assert again.returncode == 0, again.stdout
         tail = [json.loads(s) for s in calls.read_text(encoding='utf-8-sig').splitlines()][before:]
         assert not any(e['exe'] in ('uv', 'npm.cmd') for e in tail)

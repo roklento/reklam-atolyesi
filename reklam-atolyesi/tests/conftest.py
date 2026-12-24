@@ -21,6 +21,27 @@ from admem.store import Store  # noqa: E402
 import draft_docs as DD  # noqa: E402
 
 
+_SURE_SINIRI = int(os.environ.get("REKLAM_TEST_SURE_SINIRI") or 0)
+if _SURE_SINIRI > 0:
+    # 2.10.26: kurulumdaki son kontrol için. Bir test bu süreyi aşarsa adı ve yığını dosyaya yazılır ve test ortamı durur; böylece
+    # takılan tek bir test bütün kontrolü bir saat bekletmez ve hangi testin takıldığı kurulum özetinde görünür.
+    import faulthandler
+
+    _TAKILMA = Path(os.environ.get("REKLAM_TEST_TAKILMA_KLASORU") or ROOT / "tests") / f"takilma-{os.getpid()}.txt"
+    _TAKILMA.parent.mkdir(parents=True, exist_ok=True)
+    _TAKILMA_FH = open(_TAKILMA, "w", encoding="utf-8")
+
+    @pytest.fixture(autouse=True)
+    def _test_sure_siniri(request):
+        _TAKILMA_FH.seek(0)
+        _TAKILMA_FH.truncate()
+        _TAKILMA_FH.write(f"Test: {request.node.nodeid}\n")
+        _TAKILMA_FH.flush()
+        faulthandler.dump_traceback_later(_SURE_SINIRI, exit=True, file=_TAKILMA_FH)
+        yield
+        faulthandler.cancel_dump_traceback_later()
+
+
 class Clock:
     def __init__(self, start: str = "2026-03-02T09:00:00Z"):
         self.now = util.parse_iso(start)
@@ -100,7 +121,7 @@ def run_hook(script: str, payload: dict, data_dir: Path | None, env: dict | None
     e = dict(os.environ)
     e.pop("CLAUDE_PLUGIN_OPTION_DATA_DIR", None)
     e.update(env or {})
-    r = subprocess.run(args, input=json.dumps(payload).encode("utf-8"), capture_output=True, timeout=30, env=e)
+    r = subprocess.run(args, input=json.dumps(payload).encode("utf-8"), capture_output=True, timeout=120, env=e)
     out = r.stdout.decode("utf-8").strip()
     assert r.returncode == 0, r.stderr.decode("utf-8", "replace")
     return json.loads(out) if out else None

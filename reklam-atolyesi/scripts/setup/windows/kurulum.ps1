@@ -216,6 +216,7 @@ if ($have -eq $lockSha -and (Test-Path (Join-Path $nd "node_modules\remotion")))
 # --- 5. Doğrulama -------------------------------------------------------------------------------------------------------
 if ($DogrulamaYok) { Write-Uyari "Son kontrol atlandı (-DogrulamaYok). Kurulum tamamlanmış sayılmaz."; exit 0 }
 Write-Adim "5/5 Bu bilgisayarda son kontrol (yaklaşık 15-20 dakika; ilk deneme videosu hazırlanırken bir parça daha indirilir)"
+Write-Host "  Bu adımın ilerlemesi şu klasöre de yazılır: $DataDir\logs (en yeni kurulum-dogrulama klasöründeki ilerleme.txt)"
 $args2 = @((Join-Path $Root "scripts\setup\kurulum_dogrula.py"), "--data-dir", $DataDir, "--etkilesimli", "--global-skills", $GlobalSkills,
            "--plugins", $Plugins)
 if ($Claude) { $args2 += @("--claude", $Claude) }
@@ -226,8 +227,14 @@ $env:PYTHONIOENCODING = "utf-8"
 $code = $LASTEXITCODE
 if ($devFile) { Remove-Item $devFile -ErrorAction SilentlyContinue }
 if ($code -ne 0) {
-    Stop-Kurulum ("Son kontrol geçmedi. Ayrıntılar şu dosyada: $DataDir\logs\kurulum-dogrulama-*.json (en yenisi). " +
-        "Bu dosyayı geliştiriciye gönderin.")
+    # 2.10.26: dosya gerçekten varsa onu göster; yoksa "dosyayı gönderin" deyip kullanıcıyı boş klasöre yollama.
+    $ozet = Get-ChildItem -Path (Join-Path $DataDir "logs") -Filter "kurulum-dogrulama-*.json" -ErrorAction SilentlyContinue |
+        Sort-Object LastWriteTime -Descending | Select-Object -First 1
+    if ($ozet) {
+        Stop-Kurulum ("Son kontrol geçmedi. Ayrıntılar şu dosyada: $($ozet.FullName) . Bu dosyayı geliştiriciye gönderin.")
+    }
+    Stop-Kurulum ("Son kontrol yarıda kaldı ve sonuç dosyası yazılamadı. Bu penceredeki son yazıların ekran görüntüsünü ve " +
+        "$DataDir\logs klasöründeki en yeni kurulum-dogrulama klasörünü geliştiriciye gönderin.")
 }
 Write-Tamam "Son kontrol geçti"
 exit 0

@@ -48,7 +48,8 @@ def _pytest(ctx: Ctx, label: str, targets: list[str], kexpr: str | None = None) 
         args += ["-k", kexpr]
     env = dict(os.environ)
     env["PYTHONIOENCODING"] = "utf-8"
-    r = subprocess.run(args, cwd=str(ROOT), capture_output=True, timeout=1800, env=env)
+    from common import run_logged  # çıktı dosyaya, süre dolarsa süreç ağacı durur (2.10.26)
+    r = run_logged(args, ctx.base / "pytest" / f"{label}.log", timeout=1800, cwd=str(ROOT), env=env)
     out = r.stdout.decode("utf-8", "replace")
     m = re.search(r"(\d+) passed", out)
     f = re.search(r"(\d+) failed", out)
