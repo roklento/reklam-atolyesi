@@ -137,6 +137,27 @@ def ad_memory_tools(root: Path) -> list[str]:
 SKILL_KIND = {"navigator": "entry", "memory": "system", "ref-system-map": "system", "dm-sales": "module", "data-connection": "module",
               "profile-check": "module", "organic": "module"}
 
+# 2.10.32: canlı kabul denemesinin adımları. Kurulum kontrolü bu listeyi sırayla uygular; runtime_record her adımın sonucunu ister.
+# Bütün adımlar ad-memory araçlarıyla yapılır: ücretli çağrı, Meta çağrısı ve dosya yükleme yoktur.
+ACCEPTANCE_STEPS = [
+    {"id": "test_profili", "do": "profile_create(name, synthetic=True) ile iki test profili aç; profile_list() çağır",
+     "expect": "iki profil de açıldı ve kullanıcının profil listesinde görünmüyor"},
+    {"id": "marka_ve_urun", "do": "ilk profile brand_upsert(name, timezone) ve product_upsert(name, price, currency) yaz; product_list ile geri oku",
+     "expect": "ürün, yazılan ad, fiyat ve para birimiyle geri geldi"},
+    {"id": "profil_yalitimi", "do": "ikinci profilin profile_id değeri ve ilk profilin product_id değeriyle product_upsert çağır",
+     "expect": "çağrı reddedildi; ilk profilin ürünü değişmedi"},
+    {"id": "hafiza", "do": "ilk profile memory_add(layer='preference', kind='style', content, source='user') ile bir not ekle; aynı sözcüğü iki profilde de memory_search ile ara",
+     "expect": "not ilk profilde bulundu, ikinci profilde bulunmadı"},
+    {"id": "devam_notu", "do": "ilk profilde checkpoint_save(stage='S00a', state), checkpoint_get, checkpoint_close, yeniden checkpoint_get",
+     "expect": "not kaydedildiği gibi okundu; kapatılınca açık notlardan çıktı"},
+    {"id": "bos_cikti_reddi", "do": "ilk profilde stage_start('S00a'); ardından stage_complete'i boş outputs listesiyle çağır",
+     "expect": "aşama tamamlanmadı, çağrı reddedildi"},
+    {"id": "bitmemis_asama_onayi", "do": "aynı aşama kaydı için gate_approve çağır",
+     "expect": "bitmemiş aşama onaylanmadı, çağrı reddedildi"},
+    {"id": "arsiv", "do": "iki profili de profile_update(status='archived') ile arşivle; ilk profile yeniden brand_upsert dene",
+     "expect": "iki profil arşivde; arşivdeki profile yazma reddedildi"},
+]
+
 LIVE_CHECKS = [
     {"id": "oauth_elevenlabs", "title": "ElevenLabs uzak MCP OAuth bağlı", "required": True, "applies_to": "both", "components": ["mcp_json"]},
     {"id": "meta_data_path", "title": "Meta veri yolu seçildi: salt okuma MCP doğrulandı ya da CSV yolu açıkça seçildi", "required": True,
@@ -168,7 +189,7 @@ LIVE_CHECKS = [
     {"id": "workflows_live", "title": "Workflow'lar (ya da yedek yol) sentetik girdide çalıştı", "required": False, "applies_to": "both",
      "components": ["workflows", "agents"]},
     {"id": "acceptance_16_5", "title": "Canlı kabul listesi (16.5) sentetik profilde, ücretli/yazma çağrısı olmadan", "required": True,
-     "applies_to": "both", "components": ["skills", "agents", "commands", "hooks", "ad_memory"]},
+     "applies_to": "both", "components": ["skills", "agents", "commands", "hooks", "ad_memory"], "steps": ACCEPTANCE_STEPS},
 ]
 
 SCRIPT_MAP = {

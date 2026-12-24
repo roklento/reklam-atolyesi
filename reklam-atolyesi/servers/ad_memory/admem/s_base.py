@@ -770,6 +770,11 @@ class BaseStore:
                 raise AdMemoryError("canlı kayıt kimlik bilgisi/token içeremez (12.13)")
         if item_id == "el_estimate_schema" and status == "passed":
             component_hashes = self._estimate_schema_evidence(evidence_ref, component_hashes)
+        if item_id == "acceptance_16_5" and status in ("passed", "not_applicable"):
+            if status == "not_applicable":
+                raise AdMemoryError("canlı kabul denemesi her kurulumda uygulanır; 'uygulanamaz' yazılamaz. Yapılamadıysa durum pending ya da failed")
+            check = next((c for c in manifest.get("live_checks", []) if c["id"] == item_id), {})
+            component_hashes = self._acceptance_evidence(check.get("steps") or [], evidence_ref, component_hashes)
         with self.tx():
             cur = self.q1("SELECT value FROM settings WHERE key='runtime_verification_json'")
             data = jload(cur["value"], {}) if cur else {}
@@ -785,6 +790,55 @@ class BaseStore:
         view = self.mark_verified_if_ready()
         return {"recorded": items[key], "live": view["live"]}
 
+    def _read_evidence(self, evidence_ref: str, what: str) -> tuple[bytes, dict]:
+        """data_dir altındaki JSON kanıt dosyasını okur (ham baytlar + nesne)."""
+        p = Path(evidence_ref)
+        if not p.is_absolute():
+            p = self.data_dir / p
+        try:
+            p.resolve().relative_to(self.data_dir.resolve())
+            raw = p.read_bytes()
+            data = json.loads(raw.decode("utf-8-sig"))
+            if not isinstance(data, dict):
+                raise ValueError
+        except (ValueError, OSError) as e:
+            raise AdMemoryError(f"{what} okunamadı ya da data_dir altında değil: {p} ({type(e).__name__})") from None
+        return raw, data
+
+    def _acceptance_evidence(self, steps: list[dict], evidence_ref: str | None, component_hashes: dict | None) -> dict:
+        """2.10.32: canlı kabul denemesinin "geçti" kaydı, manifest'teki her adımın sonucunu ister. Önceden liste hiçbir dosyada
+        yazmıyordu ve kanıtsız "geçti" kabul ediliyordu. evidence_ref, data_dir altında JSON'dur:
+        {"profile_id": <ilk test profili>, "steps": {"<adım id>": {"ok": true, "seen": "<görülen sonuç>"}}}.
+        Test profili veritabanından da denetlenir (sentetik, arşivde, ürünü var)."""
+        import hashlib
+        if not steps:
+            raise AdMemoryError("system_manifest.json içinde kabul adımları yok; kurulum eksik ya da bozuk, 'geçti' yazılamaz")
+        if not evidence_ref:
+            raise AdMemoryError("acceptance_16_5 'passed' kanıt ister: her adımın sonucunu data_dir altında bir JSON dosyasına "
+                                "({\"profile_id\": <id>, \"steps\": {\"<adım>\": {\"ok\": true, \"seen\": \"<görülen>\"}}}) yazıp yolunu evidence_ref olarak ver")
+        raw, data = self._read_evidence(evidence_ref, "kabul sonuç dosyası")
+        results = data.get("steps") if isinstance(data.get("steps"), dict) else {}
+        missing, failed = [], []
+        for st in steps:
+            r = results.get(st["id"])
+            if not isinstance(r, dict) or not isinstance(r.get("seen"), str) or not r["seen"].strip():
+                missing.append(st["id"])
+            elif r.get("ok") is not True:
+                failed.append(st["id"])
+        if missing:
+            raise AdMemoryError("sonucu yazılmamış kabul adımı: " + ", ".join(missing) + ". Adımı uygula ve gördüğün sonucu (seen) yaz")
+        if failed:
+            raise AdMemoryError("geçmeyen kabul adımı: " + ", ".join(failed) + ". Durumu failed olarak kaydet ve kullanıcıya söyle")
+        pid = data.get("profile_id")
+        p = self.q1("SELECT * FROM profiles WHERE id=?", (pid,)) if type(pid) is int else None
+        if not p or not p["synthetic"]:
+            raise AdMemoryError("kabul denemesinin profile_id değeri bir test profili (synthetic=true) olmalı")
+        if p["status"] != "archived":
+            raise AdMemoryError("kabul denemesinin test profili arşivlenmemiş; önce arşivle")
+        if not self.q1("SELECT 1 AS x FROM products WHERE brand_id=?", (p["brand_id"],)):
+            raise AdMemoryError("test profilinde ürün kaydı yok; kabul adımları bu profilde uygulanmamış")
+        return {**(component_hashes or {}), "acceptance_sha256": hashlib.sha256(raw).hexdigest()}
+
     def _estimate_schema_evidence(self, evidence_ref: str | None, component_hashes: dict | None) -> dict:
         """2.10.12: "estimate_only destekleniyor" kaydı kanıt ister. evidence_ref, canlı araç listesinden kaydedilmiş şema dosyasıdır
         (data_dir altında JSON: {"tools": {"<araç>": <inputSchema>}}); listelenen her aracın şemasında estimate_only alanı bulunmalı.
@@ -798,15 +852,8 @@ class BaseStore:
         if not evidence_ref:
             raise AdMemoryError("el_estimate_schema 'passed' kanıt ister: canlı araç şemalarını data_dir altında bir JSON dosyasına "
                                 "({\"tools\": {\"<araç>\": <inputSchema>}}) kaydedip yolunu evidence_ref olarak ver")
-        p = Path(evidence_ref)
-        if not p.is_absolute():
-            p = self.data_dir / p
-        try:
-            p.resolve().relative_to(self.data_dir.resolve())
-            raw = p.read_bytes()
-            schemas = json.loads(raw.decode("utf-8")).get("tools") or {}
-        except (ValueError, OSError, AttributeError) as e:
-            raise AdMemoryError(f"şema kanıt dosyası okunamadı ya da data_dir altında değil: {p} ({type(e).__name__})") from None
+        raw, data = self._read_evidence(evidence_ref, "şema kanıt dosyası")
+        schemas = data.get("tools") or {}
 
         def has_field(obj, depth=0) -> bool:
             if depth > 8 or not isinstance(obj, (dict, list)):

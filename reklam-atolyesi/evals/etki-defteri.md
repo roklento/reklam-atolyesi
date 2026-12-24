@@ -190,6 +190,20 @@ satırları. *Güven:* orta (birim testi; saha verisi yok).
 **Ders:** *Ne zaman:* bir denetim dış bir aracın çıktısını okuyorsa. *Ne yap:* araç başarısız olursa ya da beklenen satır gelmezse
 sonucu "temiz" değil "ölçülemedi" say. *Dayanak:* bu sürümün siyah kare/donma ve sarsıntı satırları. *Güven:* orta.
 
+## 2.10.32 (2026-12-24): canlı kabul adımları yazılı, sonuçları zorunlu
+
+**Değişiklikler**
+
+| Bileşen | Tür | Etkilenen vaka / hücre | Gerekçe | Gözlenen fark | Harcama farkı | Karar |
+|---|---|---|---|---|---|---|
+| `scripts/setup/manifest.py` (`ACCEPTANCE_STEPS`), `admem/s_base.py` (`_acceptance_evidence`), `commands/kurulum-kontrol.md` | kurulum | ilk kurulumun canlı kabul denemesi | Komut var olmayan bir listeye gönderiyordu; model adımları kendi seçip "geçti" yazabiliyordu | Eksik, geçmeyen ya da kanıtsız adımda kayıt reddediliyor; sekiz adım testte gerçek Store üzerinde geçiyor | yok | yardım etti (test) |
+| `commands/kurulum-kontrol.md`, `skills/materials/SKILL.md` | maliyet | fiyat sorgusu | Çalışma kimliği verilmeyen her sorgu hesapta yeni, boş bir çalışma açıyordu | Metin kuralı; canlı hesapta henüz görülmedi | yok | izlenecek |
+
+**Sahada:** 2.10.30 ilk kurulumu Windows'ta tamamlandı. 2.10.32 henüz sahada denenmedi.
+
+**Ders:** *Ne zaman:* bir talimat başka bir listeye ya da belgeye gönderiyorsa. *Ne yap:* listeyi pakete koy ve sonucu kodla iste.
+*Dayanak:* bu sürümün ilk satırı. *Güven:* yüksek.
+
 ## 2.10.31 (2026-12-24): yarıda kalan ilk kurulumda geçen adımlar tekrar edilmez
 
 **Değişiklikler**

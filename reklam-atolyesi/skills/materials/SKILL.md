@@ -44,6 +44,7 @@ planda `audio.decision_id`. Tercih gözlemi `memory_add(layer="preference", kind
 
 ### 2. Ücretli üretim protokolü (her çağrıda aynı; 9.1)
 1. **Kampanya başına tek flow:** yoksa `creative_create_flow` (ücretsiz); kimliği devam notuna. Birbirini besleyen üretimler aynı flow'da.
+   Bu `flow_id` kampanyanın her fiyat sorgusunda ve gerçek çağrısında verilir; verilmezse her sorgu hesapta yeni, boş bir çalışma açar.
 2. **Güncel model:** `creative_get_flow_node_types`; yeni model için `creative_get_model_guide`, parametreler `creative_get_model_schema`.
 3. **Ticari kullanım hakkı (bölüm 10):** kullanılacak model/özellik, abonelik ve kullanım biçiminin reklam lisansı doğrulanır (kaynak
    URL, kontrol tarihi, kapsam). Belirsizse o ücretli üretim **durur**; hakları belgeli mevcut malzeme seçilebilir. Beta çıktıları
@@ -56,7 +57,7 @@ planda `audio.decision_id`. Tercih gözlemi `memory_add(layer="preference", kind
    baytları kendin gönderme (curl vb. reddedilir); `<python> PR/scripts/ingest/izinli_yukleme.py --data-dir DD --session <session_id>
    --asset-id <dönen asset_id>` çalıştır. Betik izin kaydındaki dosyayı kendisi açıp gönderir (kişisel olmayan izinde `--file <yol>`
    eklenir). Ardından `creative_finalize_asset_upload(asset_id, …)`; betikle gönderilmemiş ya da başka kimlikli yükleme tamamlanmaz.
-5. **Fiyat:** aynı çağrı `estimate_only: true` ile (ücretsiz; flow'a boş düğüm ekleyebilir).
+5. **Fiyat:** aynı çağrı `estimate_only: true` ile (ücretsiz; flow'a boş düğüm ekleyebilir). `flow_id` sorguda, kayıtta (6) ve gerçek çağrıda aynıdır.
 6. **Kayıt:** `generation_log(profile_id, campaign_id, cycle_id, tool_name, params, estimate_credits, model, kind, input_file_hashes?,
    flow_snapshot_sha256?)` — `params` gerçek çağrıyla **birebir** aynı olmalı (`context`, `estimate_only`, arayüz alanları hash'e girmez;
    `generations_count` varsayılanı doldurulur). `creative_run_flow_nodes` için `creative_get_flow` görüntüsünün hash'i zorunlu.

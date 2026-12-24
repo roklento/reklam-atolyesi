@@ -22,7 +22,11 @@ Canlı kurulum kontrolünü yürüt (spec 12.10 canlı liste, 16.5, 12.13). Stat
    `<data_dir>/logs/el-sema-<tarih>.json` dosyasına `{"tools": {"<araç>": <inputSchema>}}` olarak yazılır ve
    `runtime_record("el_estimate_schema", "passed", evidence_ref=<dosya>, component_hashes={"tools_with_estimate_only": [...]})`
    kaydedilir. Sunucu şemada alanı görmediği aracı reddeder; plugin'in ElevenLabs araç sınıfları değişirse kayıt yeniden yapılır. Desteklenen bir araçta
-   `estimate_only: true` ile fiyat dönüyor mu (ücretsiz). Maliyet korumasının gerçek host tetiklenmesi ücretsiz bir listeleme çağrısında
+   `estimate_only: true` ile fiyat dönüyor mu (ücretsiz). Fiyat sorgusu `flow_id` verilmezse hesapta her seferinde yeni ve boş bir
+   çalışma açar: önce `<data_dir>/logs/el-fiyat-denemesi.json` dosyasındaki `flow_id` değerini kullan. Dosya yoksa ya da
+   o çalışma silinmişse (`creative_get_flow` bulamaz) bir kez `creative_create_flow(name="Reklam Atölyesi fiyat denemesi")` ile aç ve
+   dönen değeri bu dosyaya `{"flow_id": "…"}` olarak yaz; bu kontroldeki bütün fiyat sorgularında aynı `flow_id` değerini ver.
+   Kullanıcıya bu adda boş bir çalışma kaldığını ve silebileceğini söyle. Maliyet korumasının gerçek host tetiklenmesi ücretsiz bir listeleme çağrısında
    geçici deny testiyle sınanır; geçici kural test sonunda kaldırılır.
 6. **Meta veri yolu:** MCP'de salt okuma ve `ads_get_ad_accounts` → `is_queryable`; `ads_get_field_context` ile `meta_fields.json` alanları;
    izin listesi gerçek araç listesiyle karşılaştırılır; deney araçları (`ads_experiment_list_tests`) okunabiliyor mu. CSV yolunda sentetik
@@ -34,8 +38,13 @@ Canlı kurulum kontrolünü yürüt (spec 12.10 canlı liste, 16.5, 12.13). Stat
    "her zaman izin ver", ücretli ve Meta yazma araçları görev izinlerinde engelli; sonra iş tanımları silinir. Yalnızca terminal varsa
    gerekçesiyle kaydedilir.
 9. **Workflow'lar:** `analyze-footage` iki sentetik klipte (ya da yedek yol), `render-variants`, `qc-review`, `analyze-competitors`.
-10. **Canlı kabul listesi (16.5)** sentetik profilde (`profile_create(..., synthetic=True)`), **hiçbir ücretli çağrı ve Meta yazma olmadan**;
-    sonunda sentetik profil arşivlenir.
+10. **Canlı kabul listesi (16.5):** adımlar `system_manifest_get(section="live_checks")` içinde `acceptance_16_5` maddesinin `steps`
+    listesindedir. Hepsini yazıldığı sırayla uygula (`do`), gördüğün sonucu beklenenle (`expect`) karşılaştır. Adım ekleme, atlama ya da
+    değiştirme. **Ücretli çağrı ve Meta çağrısı yapma.** Sonuçları `<data_dir>/logs/kabul-<tarih>.json` dosyasına yaz:
+    `{"profile_id": <ilk test profili>, "steps": {"<adım id>": {"ok": true, "seen": "<gördüğün sonuç>"}}}`. Sonra
+    `runtime_record("acceptance_16_5", "passed", evidence_ref=<dosya>, component_hashes=…)`. Sunucu eksik ya da geçmeyen adımda
+    "geçti" kaydını reddeder. Bir adım beklendiği gibi sonuçlanmazsa `failed` yaz ve hangi adımın geçmediğini kullanıcıya söyle;
+    dosyayı geçirmek için sonucu değiştirme. Deneme yarıda kalsa da test profillerini arşivle.
 11. **Öteki plugin'ler (1.6.0):** `python scripts/lib/plugin_scan.py` çalıştırılır (`claude plugin list --json`, olmazsa
     `~/.claude/plugins` kayıtları). Video üretimi/kurgu işini üstlenebilecek skill'i olan ya da ücretli üretim/yayın sağlayıcısına MCP
     sunucusu bağlayan plugin'ler (`hooks/plugin_clash.json`) kullanıcıya adıyla gösterilir: bu sunucuların araçları `meta_guard` ve
