@@ -54,7 +54,8 @@ action_items_set action_item_set_status action_items_verify scale_layer_get scal
 playbook_activate playbook_revalidate playbook_retire playbook_round_tick memory_card memory_context memory_search memory_add memory_observe
 memory_update memory_forget memory_consolidate consolidation_due journal_log journal_summary checkpoint_save checkpoint_get checkpoint_close
 export_markdown backup system_manifest_get draft_check draft_status feedback_preview feedback_export""".split()
-DATA_ALLOWED = {".venv", ".node", "db", ".kurulum-statik-tamam", ".sessions", "logs", "backups", "memory", ".selftest", ".tts", ".gorsel"}
+DATA_ALLOWED = {".venv", ".node", "db", ".kurulum-statik-tamam", ".sessions", "logs", "backups", "memory", ".selftest", ".tts", ".gorsel",
+                ".guncelleme.lock", ".guncelleme-python-sha256"}  # 2.10.27: güncelleyicinin kilit ve damga dosyaları
 FFMPEG_FILTERS = ["vidstabdetect", "vidstabtransform", "zscale", "loudnorm", "lut3d", "sidechaincompress", "tonemap", "colorchannelmixer"]
 VERSION_RE = re.compile(r"(\d+)\.(\d+)(?:\.(\d+))?")
 

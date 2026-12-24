@@ -122,6 +122,10 @@ try {
     }
     $py = Join-Path $dd '.venv\Scripts\python.exe'
     if (-not (Test-Path -LiteralPath $py)) { throw 'Kurulumun bir parçası eksik görünüyor. Bu mesajı geliştiriciye iletin.' }
+    # 2.10.27: ilk kurulum son kontrolü geçmeden güncelleme yapılmaz; veri klasörüne hiçbir şey yazılmadan kur.cmd'ye yönlendirilir.
+    if (-not (Test-Path -LiteralPath (Join-Path $dd '.kurulum-statik-tamam'))) {
+        throw 'İlk kurulum henüz tamamlanmamış. Güncelleme yerine kur.cmd dosyasını çalıştırın; kurulum kaldığı yerden devam eder.'
+    }
     # İkinci güncelleyicinin aynı veriye/bağımlılıklara eşzamanlı yazmasını engelle.
     $updateLock = [IO.File]::Open((Join-Path $dd '.guncelleme.lock'), 'OpenOrCreate', 'ReadWrite', 'None')
     $env:PYTHONIOENCODING = 'utf-8'

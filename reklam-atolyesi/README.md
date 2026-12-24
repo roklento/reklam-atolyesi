@@ -1,4 +1,4 @@
-# Reklam Atölyesi (reklam-atolyesi) · 2.10.26
+# Reklam Atölyesi (reklam-atolyesi) · 2.10.27
 
 Meta video reklamlarını **rakip analiziyle stratejiden yayın paketine** kadar üreten, yayındaki reklamları matematikle okuyup koçluk
 yapan ve her turda öğrenen bir Claude Code plugin'i. Marka, reklam hesabı ve ürünler **profil verisidir**; plugin kodu markadan bağımsızdır.
@@ -97,6 +97,13 @@ Kaynak: https://code.claude.com/docs/en/hooks#posttoolusefailure
 Python/Claude başlayamıyorsa hook çalışamaz; kullanıcı ekrandaki hatayı iletir. Arka plan log izleyicisi yoktur.
 
 ## Sürüm notları
+**2.10.27** — yarım ilk kurulumda güncelleyicinin bıraktığı kilit dosyası
+- Migration yok, yeni bağımlılık yok. **Müşteri paketi değişti (ZIP yeniden gönderilir):** `guncelle.ps1`.
+- **Kurulum (`scripts/setup/windows/kurulum.ps1`, `scripts/setup/doctor.py`):** güncelleyicinin `.guncelleme.lock` ve
+  `.guncelleme-python-sha256` dosyaları veri klasöründe kabul edilir. İlk kurulum bitmeden `guncelle.cmd` çalıştırılınca kalan kilit,
+  `kur.cmd`'yi "veri klasörü boş değil" diye durduruyordu. Kurulumun kabul listesi doctor'unkiyle aynı (`.gorsel` eklendi).
+- **Güncelleyici (`musteri-paketi/guncelle.ps1`):** `.kurulum-statik-tamam` yoksa (ilk kurulum son kontrolü geçmemişse) veri
+  klasörüne bir şey yazmadan durur ve `kur.cmd`'yi çalıştırmasını söyler.
 **2.10.26** — Windows kurulumunda son kontrolün süre aşımında sessizce kapanması
 - Migration yok, yeni bağımlılık yok. Müşteri paketi değişmedi (ZIP yeniden gönderilmez); düzeltme plugin içindeki kurulum adımlarında.
 - **Özet her durumda yazılır (`scripts/setup/kurulum_dogrula.py`):** bir adım süre sınırını aşınca ya da beklenmeyen bir hata olunca
